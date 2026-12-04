@@ -19,3 +19,54 @@ Written as decisions are made, not reconstructed at the end.
 **Reasoning:** The abstractions hide gradient accumulation, loss masking, and mixed-precision
 handling — exactly the mechanics this project exists to demonstrate understanding of.
 **Revisit if:** Multi-GPU distributed training becomes necessary.
+
+### 2026-08-04 — Completion-only loss
+**Choice:** Labels are `-100` on every prompt token; loss is computed only on the answer.
+**Alternatives considered:** Loss over the whole sequence (prompt + answer).
+**Reasoning:** The prompt contains the question (and later retrieved context); training on
+it teaches the model to reproduce questions rather than answer them, and dilutes the
+gradient. Masking keeps the signal on the completion.
+**Revisit if:** Training on long retrieved contexts where learning to quote them is wanted.
+
+### 2026-08-02 — Split by document, not by question
+**Choice:** Train/validation split on source documents: train 1,881 / val 282 pairs, zero
+document leakage.
+**Alternatives considered:** Random split over Q&A pairs.
+**Reasoning:** Several questions come from the same chunk and share facts, so a random split
+would put near-duplicates on both sides and flatter the validation loss. Cross-platform twin
+documents (Ubuntu/RHEL, Python/C++) still leak a little: 39.7% of val questions have >90%
+vocabulary coverage.
+**Revisit if:** The twin-document leakage needs closing (group twin documents before splitting).
+
+### 2026-07-29 — Exact tokenizer counts instead of chars/4
+**Choice:** Count tokens with the real tokenizer of the consuming model (bge for chunks, with
+a 512 limit; Llama for prompts) and re-measure the assembled string.
+**Alternatives considered:** The `chars/4` heuristic; summing per-unit token counts.
+**Reasoning:** chars/4 is off by about 44% on technical text (snake_case, paths and flags
+tokenise at ~2.2 chars/token). Summing per-unit counts produced 47 chunks over the limit;
+`enforce_limit()` re-measures the joined string.
+**Revisit if:** The embedding model or its context length changes.
+
+### 2026-08-10 — Exact matmul + topk instead of a vector database
+**Choice:** Normalised embedding matrix, one matmul, `torch.topk`.
+**Alternatives considered:** FAISS, a vector database.
+**Reasoning:** 5,893 x 768 fits in memory, search is exact, and 2,163 queries run in about
+30 s on the RTX 5070 Ti. An approximate index adds a dependency and recall loss with no
+speed need at this size.
+**Revisit if:** The corpus grows by orders of magnitude (millions of chunks).
+
+### 2026-08-04 — fp16 + GradScaler on the T4
+**Choice:** fp16 compute with `torch.cuda.amp.GradScaler`, in the order scale/backward,
+unscale_, clip_grad_norm_, step, update.
+**Alternatives considered:** bf16.
+**Reasoning:** Turing (T4, sm_75) has no native bf16. fp16 needs loss scaling to avoid
+gradient underflow.
+**Revisit if:** Training on Ampere or newer (for example the RTX 5070 Ti), where bf16 needs no scaler.
+
+### 2026-08-04 — Checkpoint selection by validation loss
+**Choice:** Use the step-100 checkpoint (val loss 1.4835, perplexity 4.41), not the final
+step of 351.
+**Alternatives considered:** Final checkpoint; fixed number of epochs.
+**Reasoning:** Validation loss is lowest at step 100 and the model overfits after about one
+epoch on 1,881 examples.
+**Revisit if:** The training set grows or regularisation changes the overfitting point.

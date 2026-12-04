@@ -40,7 +40,7 @@ retrieval supplies facts.
 |---|---|---|
 | 1 Data | ✅ done | 334 `.rst` → 4,707 sections → 5,893 chunks (exact tokenizer, 260 stubs dropped) → 2,163 Q&A pairs across 255 docs → train 1,881 / val 282, split by document, zero leakage |
 | 2 QLoRA | ✅ trained | Kaggle T4, fp16 + GradScaler (`src/training/train_qlora_t4.py`), 351 steps, best val loss **1.4835** (ppl 4.41) at **step 100**; overfits after ~1 epoch. Base vs tuned: 1/6 → 2/6 fully correct (`benchmarks/ablation_base_vs_tuned.json`) |
-| 3 RAG | 🟡 mostly | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` written but **never run** (needs CUDA) |
+| 3 RAG | 🟡 mostly | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` not yet written (was never committed) |
 | 4 TRT-LLM | ⬜ not started | `merge_adapter.py` does not exist yet |
 | 5 Eval + app | ⬜ not started | |
 
@@ -48,11 +48,6 @@ The trained adapter is **not in git**: it lives at `adapter/qlora-ros2/best/` on
 Windows PC (gitignored), with a backup `adapter.zip`. Not yet on the Hugging Face Hub.
 
 ### Known repo debt (fix early — cheap, and recruiters see it)
-- `README.md` on GitHub is still the day-1 placeholder ("Phase 1", empty tables). Real
-  numbers exist; they were drafted but never committed.
-- `docs/LIMITATIONS.md` contains Session 11/12 logbook text instead of limitations.
-  `docs/LOGBOOK.md` is missing sessions 3–8 and 10–12.
-- `check.py` (repo root) and `data/diag.py` are throwaway diagnostics that got committed.
 - `requirements.txt` pins torch 2.4 / transformers 4.44, but everything has actually run on
   torch 2.10–2.14 and transformers 5.x. Re-pin to tested versions.
 - `configs/qlora_ros2.yaml` does not match the real run (it says gated `meta-llama`,
@@ -139,7 +134,7 @@ planning Phase 4**; assume it may need WSL2 or Docker on the Windows PC.
 
 **Phase 3 — finish**
 1. Run `src/rag/pipeline.py --compare` on the Windows PC with the adapter at
-   `adapter/qlora-ros2/best`, over `benchmarks/eval_questions.txt` → fill column 3 of the
+   `adapter/qlora-ros2/best`, over the 6 questions in `benchmarks/ablation_base_vs_tuned.json` → fill column 3 of the
    ablation table. The question to answer: does the model copy
    `python3-colcon-common-extensions` from the context?
 2. Optional: `bm25.py` plus a dense / sparse / hybrid hit@5 ablation.

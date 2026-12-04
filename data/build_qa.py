@@ -432,6 +432,33 @@ def cache_path(chunk_id: str, model: str, n: int) -> Path:
     return CACHE_DIR / f"{key}.json"
 
 
+@dataclass
+class FailureGuard:
+    """
+    Stop a run after N API failures IN A ROW, not after N failures in total.
+
+    Why: a daily quota wall looks like an unbroken string of failures, while a
+    flaky network looks like scattered ones. The old rule compared the total
+    failure count with the success count, so after ~400 good calls it needed
+    400+ failures before firing, and a quota wall printed 412 errors. Counting
+    consecutive failures and resetting on every success separates the two cases.
+
+    Pure on purpose (no I/O) so it can be unit-tested without an API.
+    """
+    max_consecutive: int
+    consecutive: int = 0
+    total: int = 0
+
+    def success(self) -> None:
+        self.consecutive = 0
+
+    def failure(self) -> bool:
+        """Record one failed call. True means the caller should stop."""
+        self.consecutive += 1
+        self.total += 1
+        return self.consecutive >= self.max_consecutive
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", default="data/processed/chunks.jsonl")
@@ -449,6 +476,9 @@ def main() -> None:
     ap.add_argument("--sleep", type=float, default=0.5,
                     help="seconds between calls, for rate limits")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--max-consecutive-failures", type=int, default=10,
+                    help="stop after this many API failures in a row "
+                         "(a quota wall); progress stays cached")
     ap.add_argument("--dry-run", action="store_true",
                     help="show the sample and one prompt, make no API calls")
     args = ap.parse_args()
@@ -480,13 +510,17 @@ def main() -> None:
     rejects: dict[str, int] = defaultdict(int)
     seen_questions: set[str] = set()
 
-    n_unsuitable = n_cached = n_called = n_failed = 0
+    n_unsuitable = n_cached = n_called = 0
+    guard = FailureGuard(args.max_consecutive_failures)
     t0 = time.time()
 
     for i, chunk in enumerate(sample, 1):
         cp = cache_path(chunk["chunk_id"], model, args.per_chunk)
 
         if cp.exists():
+            # A cache hit says nothing about the API, so it neither counts as a
+            # success nor resets the guard. If it did, a run alternating cached
+            # and failing chunks would never stop.
             raw = cp.read_text(encoding="utf-8")
             n_cached += 1
         else:
@@ -494,13 +528,15 @@ def main() -> None:
                 raw = call(SYSTEM_PROMPT, build_user_prompt(chunk, args.per_chunk))
                 cp.write_text(raw, encoding="utf-8")
                 n_called += 1
+                guard.success()
                 time.sleep(args.sleep)
             except Exception as e:                            # noqa: BLE001
                 # Never lose completed work to one bad call.
-                n_failed += 1
                 print(f"  ! {chunk['chunk_id']}: {type(e).__name__}: {e}")
-                if n_failed > 20 and n_failed > n_called:
-                    print("Too many consecutive failures — stopping. "
+                if guard.failure():
+                    print(f"Too many consecutive failures "
+                          f"({guard.consecutive} in a row, {guard.total} total, "
+                          f"{len(sample) - i:,} chunks remaining) — stopping. "
                           "Progress is cached; re-run to resume.")
                     break
                 continue
@@ -563,7 +599,7 @@ def main() -> None:
     total_attempted = len(pairs) + sum(rejects.values())
     print(f"\n{'=' * 58}")
     print(f"Chunks processed:   {n_cached + n_called:,} "
-          f"(cached {n_cached:,}, called {n_called:,}, failed {n_failed:,})")
+          f"(cached {n_cached:,}, called {n_called:,}, failed {guard.total:,})")
     print(f"Unsuitable chunks:  {n_unsuitable:,} "
           f"({n_unsuitable / max(n_cached + n_called, 1):.0%})")
     print(f"Pairs accepted:     {len(pairs):,} of {total_attempted:,} "

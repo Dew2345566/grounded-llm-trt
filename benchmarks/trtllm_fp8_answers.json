@@ -1,0 +1,469 @@
+{
+  "environment": {
+    "tensorrt_llm": "1.4.0rc4",
+    "image_env": {
+      "NVIDIA_PYTORCH_VERSION": "26.09",
+      "NVIDIA_BUILD_ID": "453215200"
+    },
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "quantization": {
+      "quant_algo": "FP8",
+      "kv_cache_quant_algo": null,
+      "exclude_modules": [
+        "lm_head",
+        "model.embed_tokens"
+      ]
+    },
+    "kv_cache_free_gpu_memory_fraction": 0.3,
+    "kv_cache_enable_block_reuse": false,
+    "max_seq_len": 2048,
+    "max_batch_size": 1,
+    "sampling": {
+      "temperature": 0.0,
+      "top_k": 1,
+      "end_id": 128009,
+      "stop_token_ids": null
+    }
+  },
+  "config": {
+    "model": "/llm/quant/llama3-8b-ros2-fp8",
+    "ablation": "benchmarks/ablation_rag.json",
+    "chunks": "data/processed/chunks.jsonl",
+    "meta": "data/processed/index/meta.jsonl",
+    "configs": [
+      "tuned",
+      "tuned_rag"
+    ],
+    "max_new_tokens": 150,
+    "kv_mem_fraction": 0.3,
+    "max_seq_len": 2048,
+    "max_batch_size": 1,
+    "out": "benchmarks/trtllm_fp8_answers.json",
+    "save": true
+  },
+  "timing": {
+    "label": "spike timing, not a benchmark",
+    "load_s": 188.61,
+    "generation_s": 4.33,
+    "gpu_memory_used_mib_before_load": 1792,
+    "gpu_memory_used_mib_after_load": 13526
+  },
+  "checks": [
+    {
+      "name": "eot id",
+      "ok": true,
+      "detail": "<|eot_id|> -> 128009"
+    },
+    {
+      "name": "context_chars q1",
+      "ok": true,
+      "detail": "rebuilt=3397 stored=3397"
+    },
+    {
+      "name": "prompt_tokens q1 tuned",
+      "ok": true,
+      "detail": "trt=35 hf=35"
+    },
+    {
+      "name": "prompt_tokens q1 tuned_rag",
+      "ok": true,
+      "detail": "trt=954 hf=954"
+    },
+    {
+      "name": "context_chars q2",
+      "ok": true,
+      "detail": "rebuilt=2812 stored=2812"
+    },
+    {
+      "name": "prompt_tokens q2 tuned",
+      "ok": true,
+      "detail": "trt=36 hf=36"
+    },
+    {
+      "name": "prompt_tokens q2 tuned_rag",
+      "ok": true,
+      "detail": "trt=766 hf=766"
+    },
+    {
+      "name": "context_chars q3",
+      "ok": true,
+      "detail": "rebuilt=4605 stored=4605"
+    },
+    {
+      "name": "prompt_tokens q3 tuned",
+      "ok": true,
+      "detail": "trt=37 hf=37"
+    },
+    {
+      "name": "prompt_tokens q3 tuned_rag",
+      "ok": true,
+      "detail": "trt=1204 hf=1204"
+    },
+    {
+      "name": "context_chars q4",
+      "ok": true,
+      "detail": "rebuilt=4052 stored=4052"
+    },
+    {
+      "name": "prompt_tokens q4 tuned",
+      "ok": true,
+      "detail": "trt=36 hf=36"
+    },
+    {
+      "name": "prompt_tokens q4 tuned_rag",
+      "ok": true,
+      "detail": "trt=1124 hf=1124"
+    },
+    {
+      "name": "context_chars q5",
+      "ok": true,
+      "detail": "rebuilt=4612 stored=4612"
+    },
+    {
+      "name": "prompt_tokens q5 tuned",
+      "ok": true,
+      "detail": "trt=39 hf=39"
+    },
+    {
+      "name": "prompt_tokens q5 tuned_rag",
+      "ok": true,
+      "detail": "trt=1212 hf=1212"
+    },
+    {
+      "name": "context_chars q6",
+      "ok": true,
+      "detail": "rebuilt=4171 stored=4171"
+    },
+    {
+      "name": "prompt_tokens q6 tuned",
+      "ok": true,
+      "detail": "trt=35 hf=35"
+    },
+    {
+      "name": "prompt_tokens q6 tuned_rag",
+      "ok": true,
+      "detail": "trt=1142 hf=1142"
+    },
+    {
+      "name": "single_bos all prompts",
+      "ok": true,
+      "detail": "prompts with a missing or doubled bos=0"
+    },
+    {
+      "name": "fits max_seq_len",
+      "ok": true,
+      "detail": "longest prompt 1212 + max_new_tokens 150 = 1362 vs max_seq_len 2048"
+    },
+    {
+      "name": "engine_prompt_ids q1 tuned",
+      "ok": true,
+      "detail": "engine=35 ours=35"
+    },
+    {
+      "name": "engine_prompt_ids q1 tuned_rag",
+      "ok": true,
+      "detail": "engine=954 ours=954"
+    },
+    {
+      "name": "engine_prompt_ids q2 tuned",
+      "ok": true,
+      "detail": "engine=36 ours=36"
+    },
+    {
+      "name": "engine_prompt_ids q2 tuned_rag",
+      "ok": true,
+      "detail": "engine=766 ours=766"
+    },
+    {
+      "name": "engine_prompt_ids q3 tuned",
+      "ok": true,
+      "detail": "engine=37 ours=37"
+    },
+    {
+      "name": "engine_prompt_ids q3 tuned_rag",
+      "ok": true,
+      "detail": "engine=1204 ours=1204"
+    },
+    {
+      "name": "engine_prompt_ids q4 tuned",
+      "ok": true,
+      "detail": "engine=36 ours=36"
+    },
+    {
+      "name": "engine_prompt_ids q4 tuned_rag",
+      "ok": true,
+      "detail": "engine=1124 ours=1124"
+    },
+    {
+      "name": "engine_prompt_ids q5 tuned",
+      "ok": true,
+      "detail": "engine=39 ours=39"
+    },
+    {
+      "name": "engine_prompt_ids q5 tuned_rag",
+      "ok": true,
+      "detail": "engine=1212 ours=1212"
+    },
+    {
+      "name": "engine_prompt_ids q6 tuned",
+      "ok": true,
+      "detail": "engine=35 ours=35"
+    },
+    {
+      "name": "engine_prompt_ids q6 tuned_rag",
+      "ok": true,
+      "detail": "engine=1142 ours=1142"
+    }
+  ],
+  "questions": [
+    {
+      "question": "How do I install colcon on Ubuntu?",
+      "index": 1,
+      "runs": {
+        "tuned": {
+          "answer": "You can install colcon by running the following command in your terminal:\n\n```bash\n$ sudo apt install colcon-common-extensions\n```",
+          "new_tokens": 29,
+          "raw_token_ids": 29,
+          "finish_reason": "stop",
+          "prompt_tokens": 35,
+          "grounded": null,
+          "identical_to_hf": true,
+          "first_divergence_token": null,
+          "hf_new_tokens": 29
+        },
+        "tuned_rag": {
+          "answer": "You can install colcon on Ubuntu by running the following command:\n\n```bash\n$ sudo apt install python3-colcon-common-extensions\n```",
+          "new_tokens": 30,
+          "raw_token_ids": 30,
+          "finish_reason": "stop",
+          "prompt_tokens": 954,
+          "grounded": {
+            "in_context": 1,
+            "spans": 1,
+            "detail": [
+              {
+                "span": "sudo apt install python3-colcon-common-extensions",
+                "in_context": true
+              }
+            ]
+          },
+          "identical_to_hf": false,
+          "first_divergence_token": 5,
+          "hf_new_tokens": 28
+        }
+      }
+    },
+    {
+      "question": "Which colcon flag builds only one specific package?",
+      "index": 2,
+      "runs": {
+        "tuned": {
+          "answer": "You can use the --packages-select flag to specify a single package. For example: colcon build --packages-select turtlesim.",
+          "new_tokens": 27,
+          "raw_token_ids": 27,
+          "finish_reason": "stop",
+          "prompt_tokens": 36,
+          "grounded": null,
+          "identical_to_hf": false,
+          "first_divergence_token": 9,
+          "hf_new_tokens": 27
+        },
+        "tuned_rag": {
+          "answer": "You can use the `--packages-select` flag followed by the name of the package you want to build.",
+          "new_tokens": 23,
+          "raw_token_ids": 23,
+          "finish_reason": "stop",
+          "prompt_tokens": 766,
+          "grounded": {
+            "in_context": 1,
+            "spans": 1,
+            "detail": [
+              {
+                "span": "--packages-select",
+                "in_context": true
+              }
+            ]
+          },
+          "identical_to_hf": false,
+          "first_divergence_token": 10,
+          "hf_new_tokens": 31
+        }
+      }
+    },
+    {
+      "question": "What are the three parts of a .action file?",
+      "index": 3,
+      "runs": {
+        "tuned": {
+          "answer": "A.action file is composed of three parts: the goal, the result, and the feedback.",
+          "new_tokens": 21,
+          "raw_token_ids": 21,
+          "finish_reason": "stop",
+          "prompt_tokens": 37,
+          "grounded": null,
+          "identical_to_hf": false,
+          "first_divergence_token": 0,
+          "hf_new_tokens": 20
+        },
+        "tuned_rag": {
+          "answer": "The three parts of a.action file are the request, the result, and the feedback.",
+          "new_tokens": 20,
+          "raw_token_ids": 20,
+          "finish_reason": "stop",
+          "prompt_tokens": 1204,
+          "grounded": {
+            "in_context": 0,
+            "spans": 0,
+            "detail": []
+          },
+          "identical_to_hf": false,
+          "first_divergence_token": 3,
+          "hf_new_tokens": 13
+        }
+      }
+    },
+    {
+      "question": "How do I install colcon on RHEL?",
+      "index": 4,
+      "runs": {
+        "tuned": {
+          "answer": "You can install colcon using the following command:\n\n```bash\n$ sudo dnf install colcon-common-extensions\n```",
+          "new_tokens": 26,
+          "raw_token_ids": 26,
+          "finish_reason": "stop",
+          "prompt_tokens": 36,
+          "grounded": null,
+          "identical_to_hf": false,
+          "first_divergence_token": 5,
+          "hf_new_tokens": 27
+        },
+        "tuned_rag": {
+          "answer": "You can install colcon on RHEL by running the following command:\n\n```bash\n$ sudo dnf install python3-colcon-common-extensions\n```",
+          "new_tokens": 32,
+          "raw_token_ids": 32,
+          "finish_reason": "stop",
+          "prompt_tokens": 1124,
+          "grounded": {
+            "in_context": 1,
+            "spans": 1,
+            "detail": [
+              {
+                "span": "sudo dnf install python3-colcon-common-extensions",
+                "in_context": true
+              }
+            ]
+          },
+          "identical_to_hf": true,
+          "first_divergence_token": null,
+          "hf_new_tokens": 32
+        }
+      }
+    },
+    {
+      "question": "What does the --symlink-install flag do in colcon?",
+      "index": 5,
+      "runs": {
+        "tuned": {
+          "answer": "The --symlink-install flag allows colcon to install packages into the workspace directory.",
+          "new_tokens": 18,
+          "raw_token_ids": 18,
+          "finish_reason": "stop",
+          "prompt_tokens": 39,
+          "grounded": null,
+          "identical_to_hf": false,
+          "first_divergence_token": 0,
+          "hf_new_tokens": 14
+        },
+        "tuned_rag": {
+          "answer": "The --symlink-install flag allows the installed files to be changed by changing the files in the source space.",
+          "new_tokens": 23,
+          "raw_token_ids": 23,
+          "finish_reason": "stop",
+          "prompt_tokens": 1212,
+          "grounded": {
+            "in_context": 0,
+            "spans": 0,
+            "detail": []
+          },
+          "identical_to_hf": true,
+          "first_divergence_token": null,
+          "hf_new_tokens": 23
+        }
+      }
+    },
+    {
+      "question": "How do I create a ROS2 workspace?",
+      "index": 6,
+      "runs": {
+        "tuned": {
+          "answer": "You can create a workspace by running the following command in your terminal:\n\n```bash\n$ mkdir -p ~/ros2_ws/src\n```",
+          "new_tokens": 29,
+          "raw_token_ids": 29,
+          "finish_reason": "stop",
+          "prompt_tokens": 35,
+          "grounded": null,
+          "identical_to_hf": false,
+          "first_divergence_token": 19,
+          "hf_new_tokens": 26
+        },
+        "tuned_rag": {
+          "answer": "You can create a workspace by running the following command in your terminal:\n\n```bash\n$ mkdir -p ~/ros2_ws/src\n$ cd ~/ros2_ws/src\n```",
+          "new_tokens": 37,
+          "raw_token_ids": 37,
+          "finish_reason": "stop",
+          "prompt_tokens": 1142,
+          "grounded": {
+            "in_context": 2,
+            "spans": 2,
+            "detail": [
+              {
+                "span": "mkdir -p ~/ros2_ws/src",
+                "in_context": true
+              },
+              {
+                "span": "cd ~/ros2_ws/src",
+                "in_context": true
+              }
+            ]
+          },
+          "identical_to_hf": true,
+          "first_divergence_token": null,
+          "hf_new_tokens": 37
+        }
+      }
+    }
+  ],
+  "summary": {
+    "tuned": {
+      "n": 6,
+      "identical": 1,
+      "mean_new_tokens_trt": 25.0,
+      "mean_new_tokens_hf": 23.833333333333332,
+      "grounded_trt": null,
+      "grounded_hf": null
+    },
+    "tuned_rag": {
+      "n": 6,
+      "identical": 3,
+      "mean_new_tokens_trt": 27.5,
+      "mean_new_tokens_hf": 27.333333333333332,
+      "grounded_trt": {
+        "in_context": 5,
+        "spans": 5
+      },
+      "grounded_hf": {
+        "in_context": 5,
+        "spans": 6
+      }
+    }
+  },
+  "key": {
+    "needle": "colcon",
+    "config": "tuned_rag",
+    "string": "python3-colcon-common-extensions",
+    "question_index": 1,
+    "question": "How do I install colcon on Ubuntu?",
+    "n_matches": 4,
+    "contains": true
+  }
+}

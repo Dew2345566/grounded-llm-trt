@@ -41,7 +41,7 @@ retrieval supplies facts.
 | 1 Data | ✅ done | 334 `.rst` → 4,707 sections → 5,893 chunks (exact tokenizer, 260 stubs dropped) → 2,163 Q&A pairs across 255 docs → train 1,881 / val 282, split by document, zero leakage |
 | 2 QLoRA | ✅ trained | Kaggle T4, fp16 + GradScaler (`src/training/train_qlora_t4.py`), 351 steps, best val loss **1.4835** (ppl 4.41) at **step 100**; overfits after ~1 epoch. Base vs tuned: 1/6 → 2/6 fully correct (`benchmarks/ablation_base_vs_tuned.json`) |
 | 3 RAG | ✅ done (dense) | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` 2×2 compare run on the 5070 Ti: both RAG configs copy `python3-colcon-common-extensions`; peak 7.06 GB (`benchmarks/ablation_rag.json`) |
-| 4 TRT-LLM | 🟡 merge done (D:/llm/merged/llama3-8b-ros2-bf16, verified: top-1 0.993, KL 3.2e-4); TRT-LLM next | `merge_adapter.py`, `verify_merge.py` |
+| 4 TRT-LLM | 🟡 FP8 TRT-LLM runs (1.4.0rc4, D:/llm/quant/llama3-8b-ros2-fp8, 8.47 GB); keeps python3-colcon-common-extensions on Ubuntu + RHEL RAG; benchmark next. Merge verified earlier: top-1 0.993, KL 3.2e-4 (D:/llm/merged/llama3-8b-ros2-bf16) | `merge_adapter.py`, `verify_merge.py`, `src/trtllm/quantize.py`, `src/trtllm/generate.py`, `scripts/trtllm.sh` |
 | 5 Eval + app | ⬜ not started | |
 
 The trained adapter is **not in git**: it lives at `adapter/qlora-ros2/best/` on the
@@ -54,18 +54,18 @@ Windows PC (gitignored), with a backup `adapter.zip`. Not yet on the Hugging Fac
   micro-batch 2, seq 1024, 3 epochs; reality was `NousResearch/Meta-Llama-3-8B-Instruct`,
   micro-batch 1 × accum 16, seq 512, best checkpoint at step 100). The training scripts do
   not read the YAML at all.
-- Locally (2026-12-04): 41 tests pass, `ruff check src tests data` clean with ruff 0.17.6 pinned in CI. GitHub Actions status unverified (gh not authenticated); confirm green after the next push.
+- Locally (2026-12-04): 60 tests pass, `ruff check src tests data` clean with ruff 0.17.6 pinned in CI. GitHub Actions status unverified (gh not authenticated); confirm green after the next push.
 
 ## Machines — where each kind of work can run
 
 | Machine | Can run | Cannot run | Notes |
 |---|---|---|---|
-| **Windows PC**, RTX 5070 Ti 16 GB (Blackwell, sm_120) | Everything: 4-bit generation, training, TRT-LLM | — | Needs torch **cu128** wheels (torch 2.11+cu128 installed). Native **bf16**. Python 3.10. Default shell is CMD; paths contain a space, so quote them. peft 0.21.3, bitsandbytes 0.50.2, accelerate 1.15.0 installed and tested; Llama-3-8B cached. 34 GB RAM; C: nearly full (66 GB free) → large artefacts (merged checkpoint, WSL distro, Docker data) go on D: (177 GB free), e.g. `D:\llm\` |
+| **Windows PC**, RTX 5070 Ti 16 GB (Blackwell, sm_120) | Everything: 4-bit generation, training, TRT-LLM | — | Needs torch **cu128** wheels (torch 2.11+cu128 installed). Native **bf16**. Python 3.10. Default shell is CMD; paths contain a space, so quote them. peft 0.21.3, bitsandbytes 0.50.2, accelerate 1.15.0 installed and tested; Llama-3-8B cached. WSL2 Ubuntu 24.04 (distro "Ubuntu"); Docker Desktop data on `D:\docker`; `.wslconfig` 24 GB RAM + 8 GB swap; the TRT-LLM image is 54.7 GB. 34 GB RAM; C: nearly full (66 GB free) → large artefacts (merged checkpoint, WSL distro, Docker data) go on D: (177 GB free), e.g. `D:\llm\` |
 | **MacBook** (Apple Silicon) | Data pipeline, embedding on MPS (3.8× faster than Windows CPU), retrieval, tests | `bitsandbytes`, CUDA, TRT-LLM | Use `/Library/Frameworks/Python.framework/Versions/3.10/bin/python3`. The conda `base` torch is broken |
 | **Kaggle** T4 ×2 (Turing, sm_75) | Training, generation | bf16 | ~15 GB usable per GPU, 30 GPU-hours/week, use one GPU |
 
-**TensorRT-LLM facts** (checked 2026-12-04 from Dew's research; re-verify against the
-installed version before relying on them):
+**TensorRT-LLM facts** (verified against 1.4.0rc4 on 2026-12-04; re-verify if the image tag
+changes):
 - Linux only. On this PC it runs in WSL2, preferably in the NGC release container
   `nvcr.io/nvidia/tensorrt-llm/release`.
 - TRT-LLM 1.4 removed the TensorRT engine backend (no `trtllm-build`, no
@@ -75,6 +75,12 @@ installed version before relying on them):
 - Llama-3-8B bf16 is about 16 GB and does not fit the 16 GB 5070 Ti. The TRT-LLM model
   must be quantised (FP8 or NVFP4 via ModelOpt, or INT4-AWQ). The HF baseline stays NF4
   (bitsandbytes).
+- API facts (1.4.0rc4): `llm.generate({"prompt_token_ids": ids}, sp)` takes pre-tokenised
+  prompts. Greedy is `SamplingParams(temperature=0.0, top_k=1, end_id=128009, pad_id=128009)`.
+  `KvCacheConfig(free_gpu_memory_fraction=..)` defaults to 0.9. `LLM(max_seq_len,
+  max_batch_size, max_num_tokens)`. Quantise with the ModelOpt HF export flow
+  (`mtq.quantize` + `export_hf_checkpoint`); TRT-LLM auto-detects `hf_quant_config.json`.
+- Run everything through `bash scripts/trtllm.sh <cmd>`.
 
 ## Hard rules (both agents)
 
@@ -142,15 +148,21 @@ installed version before relying on them):
   (LoRA is about 1% of the output), and prove it with a mutation test.
 - **HF downloads can hang silently** (0 MB/s, process alive). Measure bytes over 20 s;
   restarting resumes `.incomplete` files; `HF_HUB_DISABLE_XET=1` worked once.
+- **Under TRT-LLM, `torch.cuda.max_memory_allocated` reads 0** (the model runs in a worker
+  process); measure GPU memory with `nvidia-smi`.
+- **Weight amax does not depend on calibration data; activation amax grows with calibration
+  size** (median 8.44 → 9.69 from 4 → 128 samples).
 
 ## Sprint: finish by Sunday 2026-12-06 (about 3 h per session, riskiest first)
 
-- **Session 1 (Fri Dec 4) — done except the last item:** pytest testpaths + ruff config pinned; corpus SHA pinned
+- **Session 1 (Fri Dec 4) — done:** pytest testpaths + ruff config pinned; corpus SHA pinned
   (`scripts/fetch_corpus.sh`); `build_qa` stop condition fixed with a regression test;
   `src/training/merge_adapter.py` (streaming per-shard merge into bf16 on D:, verified per
   module, by next-token logits on CPU in bf16, and by NF4 generation on the 6 questions);
-  WSL2 + Docker installed by Dew, container pull started (**pending**).
-- **Session 2:** TRT-LLM spike, hard time-box 3 h: the container sees the GPU → the
+  WSL2 + Docker installed by Dew, container pulled.
+- **Session 2 — done (about 30 min of the 3 h box):** FP8-quantised merged model (8.47 GB)
+  answers the 6 questions under TRT-LLM 1.4.0rc4; both RAG answers keep
+  `python3-colcon-common-extensions`. Plan was: TRT-LLM spike, hard time-box 3 h: the container sees the GPU → the
   TinyLlama example runs → our merged model, quantised (FP8/NVFP4/INT4-AWQ), answers the 6
   eval questions. Fallback if quantising on 16 GB is impossible: benchmark
   `nvidia/Llama-3.1-8B-Instruct-FP8` for speed only, and say so in LIMITATIONS. If WSL2

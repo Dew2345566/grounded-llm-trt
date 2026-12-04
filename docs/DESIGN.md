@@ -119,6 +119,45 @@ scores 0.08-0.26 (bf16 rounding noise); threshold 0.4 sits between them.
 **Revisit if:** The adapter changes (DoRA, bias terms, rank patterns): the merge formula
 and this check would both need to change, and the merge script aborts on those configs.
 
+### 2026-12-04 — FP8 per-tensor (ModelOpt FP8_DEFAULT_CFG) as the TRT-LLM format
+**Choice:** Quantise the merged bf16 model to FP8 (per-tensor, weights and activations) with
+ModelOpt `FP8_DEFAULT_CFG`; `lm_head` and `embed_tokens` stay bf16.
+**Alternatives considered:** NVFP4 (about 5 GB, faster on Blackwell, more error); INT4-AWQ
+(weight-only, activations stay 16-bit).
+**Reasoning:** Exact-string fidelity comes first, because the project's finding is that
+retrieval supplies exact strings. FP8 is 8.47 GB (down from 16.07 GB bf16), which leaves room
+for the KV cache on 16 GB. Measured: both RAG answers still contain
+`python3-colcon-common-extensions`.
+**Revisit if:** The benchmark shows memory-bound decode where NVFP4 would pay off, or if
+fidelity on the 282-question eval is fine and a smaller format is worth testing.
+
+### 2026-12-04 — Calibrate on in-domain ROS2 chunks
+**Choice:** Calibrate on 128 seeded ROS2 doc chunks (40/169/499 tokens, min/median/max).
+**Alternatives considered:** Generic text; the 6 eval questions.
+**Reasoning:** The activation scale is amax/448, so out-of-domain text underestimates amax and
+clips real prompts. Measured: the median input amax was 8.44 with 4 samples and 9.69 with 128;
+weight amax was identical in both runs (0.050/0.339/0.832) because it does not depend on data.
+The calibration data (doc chunks) is not the eval set (the 6 questions).
+**Revisit if:** The input amax keeps growing with more samples, or outputs show clipping.
+
+### 2026-12-04 — Rebuild RAG prompts from stored chunk_ids and pass token ids
+**Choice:** The TRT-LLM run rebuilds each RAG prompt from the chunk_ids stored in
+`benchmarks/ablation_rag.json` instead of re-retrieving, and passes pre-tokenised ids to the
+engine.
+**Alternatives considered:** Re-run retrieval; pass text and let TRT-LLM tokenise.
+**Reasoning:** Only one variable should change (runtime + quantisation). Proof: prompt token
+counts match HF for 12/12 prompts, rebuilt `context_chars` equal the stored values, and the
+engine echoes back the exact ids (33/33 checks pass).
+**Revisit if:** The prompt template or retriever changes.
+
+### 2026-12-04 — Spike engine settings
+**Choice:** KV `free_gpu_memory_fraction` 0.3, `max_batch_size` 1, `max_seq_len` 2048, block
+reuse off.
+**Alternatives considered:** The default fraction 0.9.
+**Reasoning:** The spike answers 6 questions at batch 1, so a small KV pool is enough and
+keeps the GPU free for other work (13,526 MiB used after load).
+**Revisit if:** Session 3 benchmarks batch 4 and 8: raise the fraction and batch size.
+
 ### Corpus is not pinned — reproducibility gap
 Cloned 2026-07-28 → 334 files, 4,707 sections, 5,893 chunks.
 Cloned 2026-08-xx → 336 files, 4,758 sections, 5,950 chunks.

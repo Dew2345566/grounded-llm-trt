@@ -183,3 +183,48 @@ checkpoint and measure whether it behaves like the original.
 **Next:** Dew installs WSL2 + Docker (Docker Desktop disk image on D:) and pulls the
 TRT-LLM release container (check the NGC tag: rc3 vs rc4 disagreement). Then session 2 is
 the TRT-LLM spike.
+
+## 2026-12-04 — Session 15 — Sprint session 2: TensorRT-LLM spike (Windows PC)
+**Goal:** TRT-LLM spike, time-boxed to 3 h (18:25 to 21:25): container sees the GPU, a tiny
+model runs, our merged model quantised to FP8 answers the 6 eval questions. Finished at about
+18:55, roughly 30 min of the box.
+**Done:**
+- Environment: WSL2 Ubuntu 24.04.4 (distro "Ubuntu"), GPU visible in WSL (driver 591.86).
+  Docker Desktop 28.2.2 with its disk image moved to `D:\docker\DockerDesktopWSL`.
+  `C:\Users\User\.wslconfig`: memory=24GB, swap=8GB (Docker went from 16.6 GB to 24 GiB).
+- Pulled `nvcr.io/nvidia/tensorrt-llm/release:1.4.0rc4`: 54.7 GB unpacked, ~29 MB/s. 1.4.0rc4 is
+  the latest non-nightly 1.4 tag; there is no GA 1.4.0 yet.
+- Verified in the container: tensorrt_llm 1.4.0rc4, modelopt 0.46.0, transformers 5.5.4,
+  torch 2.14 (CUDA 13.4), Python 3.12. `trtllm-serve` and `trtllm-bench` exist, `trtllm-build`
+  does not (engine backend removed). GPU shows as sm_120, bf16 matmul works. The container
+  runs in CUDA minor-version compatibility mode (built for 13.4, driver supports 13.1).
+- TinyLlama-1.1B smoke test: first load 297 s (including the download); 2 prompts x 32 tokens
+  in 1.82 s; greedy output "Paris.".
+- `src/trtllm/quantize.py`: FP8 PTQ with ModelOpt (HF export flow).
+- `src/trtllm/generate.py`: runs the 6 questions on the FP8 model and writes
+  `benchmarks/trtllm_fp8_answers.json`. `scripts/trtllm.sh` runs everything in the container.
+**Numbers:**
+- Calibration: 128 seeded ROS2 chunks, 40/169/499 tokens (min/median/max).
+- Placement during calibration: 25 modules on GPU, 11 offloaded to CPU.
+- 224/224 Linear layers quantised; `lm_head` and `embed_tokens` stay bf16.
+- Weight amax 0.050/0.339/0.832, identical to the 4-sample smoke test (weight scales do not
+  depend on data). Input amax 0.424/9.69/390; the median rose from 8.44 with 4 samples to
+  9.69 with 128. Zero/NaN/inf/missing values: 0.
+- Size 8.47 GB, down from 16.07 GB bf16.
+- Time: load 93.5 s, calibrate 174.5 s, export 82.4 s. Peak GPU 11.86 GiB, peak RSS 16.42 GB.
+- 6 questions on TRT-LLM FP8: all 33 checks pass (rebuilt `context_chars` equal the stored
+  values; prompt token counts equal HF for all 12 prompts; single BOS; the engine echoed back
+  the exact prompt ids).
+- tuned: identical to HF NF4 on 1/6; mean new tokens 25.0 vs 23.8.
+- tuned_rag: identical on 3/6; mean new tokens 27.5 vs 27.3; grounded spans 5/5 vs HF 5/6.
+- **Key result:** both the Ubuntu and the RHEL tuned_rag answers contain the exact
+  `python3-colcon-common-extensions` (the RHEL answer is identical to HF). The tuned (no-RAG)
+  answers still say `colcon-common-extensions`. The core finding survives FP8 + TRT-LLM.
+- Spike timing, not a benchmark: load 188.6 s, 12 answers in 4.3 s, nvidia-smi 13,526 MiB used
+  after load (whole GPU, KV fraction 0.3).
+**Bugs / lessons:**
+- (a) `torch.cuda.max_memory_allocated` reads 0 under TRT-LLM because the model runs in a
+  worker process; measure with nvidia-smi.
+- (b) C: free space dipped from 58 to 40 GB during the pull and recovered to 44 GB (transient).
+**Next:** Session 3: `src/eval/benchmark.py` (HF NF4 vs TRT-LLM FP8: tokens/s, TTFT, peak
+memory via nvidia-smi, batch 1/4/8), plus `answer_eval.py` over the 282 val questions overnight.

@@ -43,3 +43,13 @@ Honest accounting of what this system does not do well. Maintained throughout de
   (near-tie flips and rewording; the `colcon-common-extensions` answer is unchanged).
   FP8/INT4 in TRT-LLM will add similar noise, so behaviour must be re-measured after each
   quantisation, not assumed.
+- **FP8 TRT-LLM vs HF NF4 greedy identity is only 1/6 (tuned) and 3/6 (tuned_rag).** The
+  exact grounded strings survive, but the wording drifts. NF4 vs FP8 rounding and different
+  kernels mean exact match is the wrong metric; compare facts and code spans instead.
+- **Per-tensor FP8 has an activation outlier.** Input amax is 390 at the max against a median
+  of 9.69, so small activations in that tensor get coarse scales. Per-channel or
+  SmoothQuant-style options are untested.
+- **TRT-LLM is a release candidate (1.4.0rc4)** running in CUDA minor-version compatibility
+  mode: driver 591.86 supports CUDA 13.1, the container is built for 13.4.
+- **The TRT-LLM numbers from Session 15 are spike timing, not a benchmark** (one run, batch 1,
+  12 answers, no warm-up control). The benchmark is `src/eval/benchmark.py`, session 3.

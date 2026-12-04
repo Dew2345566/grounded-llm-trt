@@ -89,8 +89,28 @@ FINDING: hit@5 is a LOWER BOUND. Single gold labels penalise correct retrieval
   tutorial. → LIMITATIONS.md + future work: multi-label ground truth.
 Next: pipeline.py (retrieval → prompt → generate), then 3-way ablation.
 
-## Session 12
-Not recorded.
+## 2026-09-12 — Session 12 — pipeline.py + Mac reproduction (MacBook)
+Reproduced the full pipeline on macOS (M-series, MPS).
+  MPS embedding: 224s vs 855s on Windows CPU — 3.8x faster.
+
+FINDING 1 — corpus not pinned:
+  Windows clone (2026-07-28): 334 files, 4,707 sections, 5,893 chunks
+  Mac clone (2026-08-xx):     336 files, 4,758 sections, 5,950 chunks
+  ros2_documentation moves; --depth 1 always fetches HEAD, so README numbers
+  are not reproducible from the quickstart. Fix: pin a commit SHA.
+
+FINDING 2 — tokenizer gap confirmed independently:
+  chars/4 estimate -> 5,167 chunks; real tokenizer -> 5,950 (+15%).
+  Second machine, same direction as the +44% token error measured in Phase 1.
+
+Env lesson: conda + pip both installing torch broke the C++ linkage
+  (Symbol not found: __ZN2at17toDLPackVersioned...). Never mix them for torch.
+  Also had three Pythons; `pip` and `python` resolved differently.
+  Use `python -m pip`, always.
+
+pipeline.py written: three modes (base/tuned/rag), one model with
+  disable_adapter() toggling, greedy decoding, context in USER turn.
+  Untested — needs CUDA. Next session on Windows.
 
 ## 2026-12-04 — Session 13 — RAG generation + docs cleanup (Windows PC, ~2 h)
 **Goal:** Run the retrieval -> prompt -> generation pipeline for the first time and fill the
@@ -112,6 +132,7 @@ Not recorded.
   divergence at tokens 117, 128, 16, 56, 137, 62). Accepted as numerical drift (T4 vs 5070 Ti).
 **Bugs:**
 - (a) `pipeline.py` was recorded in CLAUDE.md as written but had never been committed.
+  Correction (2026-12-04): pipeline.py WAS committed on the MacBook (bcc6a02, 2026-09-12) but this PC never fetched it. The session-13 orientation checked local history only. The Windows version was written independently and is the one kept (it ran and produced ablation_rag.json); the Mac version remains in history at bcc6a02.
 - (b) peft, bitsandbytes and accelerate were missing on the PC.
 - (c) The HF download stalled at 0 MB/s after 2.4 GB (process alive, 4 `.incomplete` blobs).
   A 20 s byte-rate measurement showed it was hung, not slow. Restarting with

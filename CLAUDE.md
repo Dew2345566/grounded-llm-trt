@@ -133,6 +133,9 @@ installed version before relying on them):
   returns True even when kernels are missing, so test with a real CUDA op.
 - **Quota-bound generation:** the Q&A generator caches every API response keyed by
   `(chunk_id, model, per_chunk)`, so a rate-limit wall costs nothing on re-run.
+- **Two machines push to the same repo** (Windows PC and MacBook as `cthongsa`). Start every
+  session with `git fetch` and `git log main..origin/main`; local history alone missed
+  pipeline.py (bcc6a02) on 2026-12-04.
 - **Greedy is not cross-GPU reproducible with 4-bit:** Session 9 (T4) vs 5070 Ti matched
   5/6 tuned, 0/6 base. Regenerate all ablation columns on one machine.
 - **A verification metric must be sensitive to the bug it targets:** compare the delta path

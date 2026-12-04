@@ -118,3 +118,12 @@ The delta-path error flags 0.5x scale at 1.08 and 2x scale at 0.50, while a corr
 scores 0.08-0.26 (bf16 rounding noise); threshold 0.4 sits between them.
 **Revisit if:** The adapter changes (DoRA, bias terms, rank patterns): the merge formula
 and this check would both need to change, and the merge script aborts on those configs.
+
+### Corpus is not pinned — reproducibility gap
+Cloned 2026-07-28 → 334 files, 4,707 sections, 5,893 chunks.
+Cloned 2026-08-xx → 336 files, 4,758 sections, 5,950 chunks.
+ros2_documentation moves; --depth 1 always fetches HEAD, so benchmark numbers
+cannot be reproduced from the quickstart as written.
+Fix: pin a commit SHA in the clone step.
+Also confirmed on a second machine: chars/4 estimate gives 5,167 chunks vs
+5,950 with the real tokenizer (+15%).

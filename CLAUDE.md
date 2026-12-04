@@ -41,7 +41,7 @@ retrieval supplies facts.
 | 1 Data | ✅ done | 334 `.rst` → 4,707 sections → 5,893 chunks (exact tokenizer, 260 stubs dropped) → 2,163 Q&A pairs across 255 docs → train 1,881 / val 282, split by document, zero leakage |
 | 2 QLoRA | ✅ trained | Kaggle T4, fp16 + GradScaler (`src/training/train_qlora_t4.py`), 351 steps, best val loss **1.4835** (ppl 4.41) at **step 100**; overfits after ~1 epoch. Base vs tuned: 1/6 → 2/6 fully correct (`benchmarks/ablation_base_vs_tuned.json`) |
 | 3 RAG | ✅ done (dense) | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` 2×2 compare run on the 5070 Ti: both RAG configs copy `python3-colcon-common-extensions`; peak 7.06 GB (`benchmarks/ablation_rag.json`) |
-| 4 TRT-LLM | ⬜ next: merge (session 1), TRT-LLM PyTorch backend + quantisation (session 2) | `merge_adapter.py` does not exist yet |
+| 4 TRT-LLM | 🟡 merge done (D:/llm/merged/llama3-8b-ros2-bf16, verified: top-1 0.993, KL 3.2e-4); TRT-LLM next | `merge_adapter.py`, `verify_merge.py` |
 | 5 Eval + app | ⬜ not started | |
 
 The trained adapter is **not in git**: it lives at `adapter/qlora-ros2/best/` on the
@@ -54,10 +54,7 @@ Windows PC (gitignored), with a backup `adapter.zip`. Not yet on the Hugging Fac
   micro-batch 2, seq 1024, 3 epochs; reality was `NousResearch/Meta-Llama-3-8B-Instruct`,
   micro-batch 1 × accum 16, seq 512, best checkpoint at step 100). The training scripts do
   not read the YAML at all.
-- `data/build_qa.py` line ~502 still stops on `n_failed > 20 and n_failed > n_called`,
-  which never fires once most calls have succeeded (it printed 412 errors when the daily
-  quota ran out). Replace with a consecutive-failure counter that resets on success.
-- CI runs `ruff check src tests data` and `pytest -q`. 15 tests pass; ruff status unverified.
+- Locally (2026-12-04): 41 tests pass, `ruff check src tests data` clean with ruff 0.17.6 pinned in CI. GitHub Actions status unverified (gh not authenticated); confirm green after the next push.
 
 ## Machines — where each kind of work can run
 
@@ -138,16 +135,18 @@ installed version before relying on them):
   `(chunk_id, model, per_chunk)`, so a rate-limit wall costs nothing on re-run.
 - **Greedy is not cross-GPU reproducible with 4-bit:** Session 9 (T4) vs 5070 Ti matched
   5/6 tuned, 0/6 base. Regenerate all ablation columns on one machine.
+- **A verification metric must be sensitive to the bug it targets:** compare the delta path
+  (LoRA is about 1% of the output), and prove it with a mutation test.
 - **HF downloads can hang silently** (0 MB/s, process alive). Measure bytes over 20 s;
   restarting resumes `.incomplete` files; `HF_HUB_DISABLE_XET=1` worked once.
 
 ## Sprint: finish by Sunday 2026-12-06 (about 3 h per session, riskiest first)
 
-- **Session 1 (Fri Dec 4):** pytest testpaths + ruff config pinned; corpus SHA pinned
+- **Session 1 (Fri Dec 4) — done except the last item:** pytest testpaths + ruff config pinned; corpus SHA pinned
   (`scripts/fetch_corpus.sh`); `build_qa` stop condition fixed with a regression test;
   `src/training/merge_adapter.py` (streaming per-shard merge into bf16 on D:, verified per
   module, by next-token logits on CPU in bf16, and by NF4 generation on the 6 questions);
-  WSL2 + Docker installed by Dew, container pull started.
+  WSL2 + Docker installed by Dew, container pull started (**pending**).
 - **Session 2:** TRT-LLM spike, hard time-box 3 h: the container sees the GPU → the
   TinyLlama example runs → our merged model, quantised (FP8/NVFP4/INT4-AWQ), answers the 6
   eval questions. Fallback if quantising on 16 GB is impossible: benchmark

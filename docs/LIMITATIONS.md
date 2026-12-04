@@ -33,3 +33,11 @@ Honest accounting of what this system does not do well. Maintained throughout de
   distribution for it.
 - **Dense retrieval does not separate OS variants.** For the RHEL question, ranks 1-4 are the
   Ubuntu-oriented chunks; the RHEL setup chunk is rank 5.
+- **The adapter was trained against NF4-dequantised weights but is merged into bf16.** The
+  merge arithmetic is exact, but the merged model is not guaranteed to match "NF4 base +
+  adapter". Fidelity measured on 6 questions only: KL 3.2e-4 and top-1 agreement 0.993 over
+  143 teacher-forced answer positions (`benchmarks/merge_verification.json`).
+- **Re-quantising the merged weights to NF4 changes greedy output on 3/6 questions**
+  (near-tie flips and rewording; the `colcon-common-extensions` answer is unchanged).
+  FP8/INT4 in TRT-LLM will add similar noise, so behaviour must be re-measured after each
+  quantisation, not assumed.

@@ -96,3 +96,25 @@ configurations inside `model.disable_adapter()`.
 **Reasoning:** One 5.9 GB load (peak 7.06 GB) instead of two, and "base" is guaranteed to be
 the same quantised weights as "tuned".
 **Revisit if:** The adapter is merged (Phase 4) and the two models become separate checkpoints.
+
+### 2026-12-04 — Streaming per-shard merge instead of `merge_and_unload()`
+**Choice:** Merge the adapter ourselves, one safetensors shard at a time: W' = W + scale *
+(B @ A) in fp32, rounded once to bf16, then write the shard and free it.
+**Alternatives considered:** peft `merge_and_unload()` on a loaded model.
+**Reasoning:** Peak RAM about 12 GB (measured 12.4 GB RSS) versus at least 16 GB for a full
+bf16 model in memory on a 34 GB machine with about 13 GB free. The mechanics are also
+explicit and measurable: every module gets its rounding loss (median 0.15, max 0.31) and a
+delta-path check.
+**Revisit if:** RAM drops further. Then stream the writes tensor by tensor with `safe_open`
+instead of serialising the whole shard.
+
+### 2026-12-04 — Verify on the delta path, and prove the check with mutation tests
+**Choice:** Compare d_merged = x (W' - W)^T with d_ref = scale * x A^T B^T, and run mutation
+tests (wrong scale in both directions, wrong-module delta) that must fail the check.
+**Alternatives considered:** Compare the full layer output of merged vs base + adapter.
+**Reasoning:** A check must be able to fail on the bug it exists for. The update is about 1%
+of the output, so the full-output metric passed a 2x scale error at 0.0055 (threshold 0.01).
+The delta-path error flags 0.5x scale at 1.08 and 2x scale at 0.50, while a correct merge
+scores 0.08-0.26 (bf16 rounding noise); threshold 0.4 sits between them.
+**Revisit if:** The adapter changes (DoRA, bias terms, rank patterns): the merge formula
+and this check would both need to change, and the merge script aborts on those configs.

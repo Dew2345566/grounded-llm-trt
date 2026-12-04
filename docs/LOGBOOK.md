@@ -121,3 +121,44 @@ Not recorded.
   `pytest tests` is clean.
 **Next:** Add pytest `testpaths = ["tests"]`; install ruff and lint; then Phase 4 step 3,
 `merge_adapter.py`.
+
+## 2026-12-04 — Session 14 — Sprint session 1: hygiene + adapter merge (Windows PC)
+**Goal:** Clear the cheap repo debt, then turn base + LoRA adapter into one standalone bf16
+checkpoint and measure whether it behaves like the original.
+**Done:**
+- ruff/pytest config pinned and all lint errors fixed (145dfd7).
+- ROS2 docs corpus pinned to 46ba778 (a fresh clone gives 334 `.rst`) and sprint roadmap
+  written (62f81cc).
+- `build_qa` stops after N consecutive API failures instead of comparing totals (12733e3).
+- `.gitattributes` keeps LF endings for `.sh` files (33a8dce).
+- `src/training/merge_adapter.py`: streaming per-shard merge into bf16, with delta-path
+  verification (599a4f3).
+- `src/training/verify_merge.py`: teacher-forced logit comparison and NF4 generation of the
+  merged weights (4aa2357).
+**Numbers:**
+- Merge: 224/224 modules merged, scale 2.0, 36.9 s, peak RSS 12.4 GB, 16.07 GB written on D:.
+- Update size ||delta||/||W||: median 1.1%, max 2.4%.
+- bf16 rounding noise relative to the update: median 0.15, max 0.31 (worst modules are
+  `k_proj`, which have the smallest updates). This matches the ulp estimate
+  (2^-8/sqrt(12) / 0.011 ~ 0.1).
+- Delta-path verify on 8 modules: delta_err 0.08-0.26, cosine >= 0.968.
+- Logits, merged bf16 vs base bf16 + adapter, teacher-forced on 6 questions, 143 answer
+  positions: top-1 agreement 0.993, top-5 overlap 0.989, mean KL 3.2e-4, max KL 2.2e-3,
+  max |dlogit| 0.31. Teacher-token top-1: base + adapter 0.944, merged 0.951.
+- Greedy NF4 generation of the merged weights (fp16 compute, 150 tokens): 3/6 identical to
+  the NF4 + adapter reference, mean 23.7 vs 23.8 new tokens, `colcon-common-extensions`
+  kept in 1/1 reference answers that contain it (peak 5.81 GB).
+**Bugs:**
+- (a) 30 ruff errors from unpinned ruff 0.17 defaults: CI was probably red.
+- (b) The `build_qa` stop rule compared total failures against successes, so it never fired.
+- (c) The first verify metric was relative to the full output (LoRA is about 1% of it), so a
+  2x scale bug would have passed at 0.0055 < 0.01. Fixed with a delta-path metric and
+  mutation tests; the threshold was tightened 0.5 -> 0.4 after the probe showed 0.502 for a
+  2x too-large scale.
+- (d) peft + accelerate CPU offload needs `offload_dir` (it spilled 3.5 GB to D:).
+- (e) Instructor errors caught by the coder: Q4 (RHEL) was not a signature question (its
+  reference answer is `sudo dnf install colcon`), and the instructor's JSON check used the
+  wrong key.
+**Next:** Dew installs WSL2 + Docker (Docker Desktop disk image on D:) and pulls the
+TRT-LLM release container (check the NGC tag: rc3 vs rc4 disagreement). Then session 2 is
+the TRT-LLM spike.

@@ -1,0 +1,657 @@
+{
+  "config": {
+    "model_name": "NousResearch/Meta-Llama-3-8B-Instruct",
+    "adapter_dir": "adapter/qlora-ros2/best",
+    "index_dir": "data/processed/index",
+    "chunks_path": "data/processed/chunks.jsonl",
+    "k": 5,
+    "max_context_chars": 6000,
+    "max_new_tokens": 150,
+    "compute_dtype": "fp16",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "transformers": "5.14.1",
+    "peft": "0.21.3",
+    "bitsandbytes": "0.50.2"
+  },
+  "configs": [
+    "base",
+    "base_rag",
+    "tuned",
+    "tuned_rag"
+  ],
+  "questions": [
+    {
+      "question": "How do I install colcon on Ubuntu?",
+      "retrieval": [
+        {
+          "rank": 1,
+          "score": 0.7817,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::2",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 2,
+          "score": 0.7461,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::13",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 3,
+          "score": 0.7438,
+          "chunk_id": "Migration-and-Upgrades\\Using-ros1_bridge-Jammy-upstream.rst::3",
+          "url": "https://docs.ros.org/en/rolling/Migration-and-Upgrades/Using-ros1_bridge-Jammy-upstream.html",
+          "used": true
+        },
+        {
+          "rank": 4,
+          "score": 0.7371,
+          "chunk_id": "Get-Started\\Installation\\Alternatives\\Ubuntu-Development-Setup.rst::5",
+          "url": "https://docs.ros.org/en/rolling/Get-Started/Installation/Alternatives/Ubuntu-Development-Setup.html",
+          "used": true
+        },
+        {
+          "rank": 5,
+          "score": 0.7232,
+          "chunk_id": "Get-Started\\Installation\\Installation-Troubleshooting.rst::4",
+          "url": "https://docs.ros.org/en/rolling/Get-Started/Installation/Installation-Troubleshooting.html",
+          "used": true
+        }
+      ],
+      "context_chars": 3397,
+      "context_llama_tokens": 886,
+      "runs": {
+        "base": {
+          "answer": "To install colcon on Ubuntu, you can follow these steps:\n\n1. Update the package list: `sudo apt update`\n2. Install colcon: `sudo apt install colcon`\n3. Verify the installation: `colcon --version`\n\nAlternatively, you can install colcon using pip, which is the recommended method:\n\n1. Install pip: `sudo apt install python3-pip`\n2. Install colcon: `pip3 install colcon`\n3. Verify the installation: `colcon --version`\n\nNote: Make sure you have Python 3.8 or higher installed on your system, as colcon requires it.\n\nAfter installing colcon, you can use it to build and package your ROS2 packages. For example,",
+          "prompt_tokens": 35,
+          "new_tokens": 150,
+          "seconds": 10.887332299957052,
+          "repro_session9": false,
+          "first_divergence_token": 117
+        },
+        "base_rag": {
+          "answer": "According to the ROS2 documentation excerpts, to install colcon on Ubuntu, you can use the following command:\n\n```bash\n$ sudo apt install python3-colcon-common-extensions\n```\n\nThis command installs the `colcon-common-extensions` package, which is a prerequisite for using `colcon` to build packages.",
+          "prompt_tokens": 954,
+          "new_tokens": 67,
+          "seconds": 4.765737900044769,
+          "grounded": {
+            "in_context": 3,
+            "spans": 3,
+            "detail": [
+              {
+                "span": "sudo apt install python3-colcon-common-extensions",
+                "in_context": true
+              },
+              {
+                "span": "colcon-common-extensions",
+                "in_context": true
+              },
+              {
+                "span": "colcon",
+                "in_context": true
+              }
+            ]
+          }
+        },
+        "tuned": {
+          "answer": "You can install colcon by running the following command in your terminal:\n\n```bash\n$ sudo apt install colcon-common-extensions\n```",
+          "prompt_tokens": 35,
+          "new_tokens": 29,
+          "seconds": 3.516796800075099,
+          "repro_session9": true
+        },
+        "tuned_rag": {
+          "answer": "You can install colcon by running the following command:\n\n```bash\n$ sudo apt install python3-colcon-common-extensions\n```",
+          "prompt_tokens": 954,
+          "new_tokens": 28,
+          "seconds": 3.6522959000431,
+          "grounded": {
+            "in_context": 1,
+            "spans": 1,
+            "detail": [
+              {
+                "span": "sudo apt install python3-colcon-common-extensions",
+                "in_context": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "question": "Which colcon flag builds only one specific package?",
+      "retrieval": [
+        {
+          "rank": 1,
+          "score": 0.711,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::15",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 2,
+          "score": 0.7034,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::1",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 3,
+          "score": 0.699,
+          "chunk_id": "Migration-and-Upgrades\\Migrating-from-ROS1\\Migrating-CPP-Packages.rst::1",
+          "url": "https://docs.ros.org/en/rolling/Migration-and-Upgrades/Migrating-from-ROS1/Migrating-CPP-Packages.html",
+          "used": true
+        },
+        {
+          "rank": 4,
+          "score": 0.6972,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::12",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 5,
+          "score": 0.6872,
+          "chunk_id": "Migration-and-Upgrades\\Migrating-from-ROS1\\Migrating-Python-Packages.rst::0",
+          "url": "https://docs.ros.org/en/rolling/Migration-and-Upgrades/Migrating-from-ROS1/Migrating-Python-Packages.html",
+          "used": true
+        }
+      ],
+      "context_chars": 2812,
+      "context_llama_tokens": 698,
+      "runs": {
+        "base": {
+          "answer": "To build only one specific package using colcon, you can use the `--packages-select` flag followed by the name of the package you want to build.\n\nFor example, if you want to build only the `my_package` package, you can use the following command:\n```\ncolcon build --packages-select my_package\n```\nThis will build only the `my_package` package and its dependencies, without building any other packages.\n\nNote that you can also use the `--build-base` flag to specify a specific package and its dependencies to build, like this:\n```\ncolcon build --build-base my_package\n```\nBoth of these flags can be used to build a specific package, but `--packages-select` is more flexible",
+          "prompt_tokens": 36,
+          "new_tokens": 150,
+          "seconds": 10.077414500061423,
+          "repro_session9": false,
+          "first_divergence_token": 128
+        },
+        "base_rag": {
+          "answer": "According to excerpt [1] \"Using `colcon` to build packages > Tips\", the flag to build only one specific package is:\n\n`--packages-select YOUR_PKG_NAME`\n\nReplace `YOUR_PKG_NAME` with the actual name of the package you want to build.",
+          "prompt_tokens": 766,
+          "new_tokens": 55,
+          "seconds": 4.025985399959609,
+          "grounded": {
+            "in_context": 3,
+            "spans": 3,
+            "detail": [
+              {
+                "span": "colcon",
+                "in_context": true
+              },
+              {
+                "span": "--packages-select YOUR_PKG_NAME",
+                "in_context": true
+              },
+              {
+                "span": "YOUR_PKG_NAME",
+                "in_context": true
+              }
+            ]
+          }
+        },
+        "tuned": {
+          "answer": "You can use the --packages-select flag to build a single package. For example: colcon build --packages-select my_package.",
+          "prompt_tokens": 36,
+          "new_tokens": 27,
+          "seconds": 3.33757199998945,
+          "repro_session9": true
+        },
+        "tuned_rag": {
+          "answer": "You can use the `--packages-select` flag to build a single package. For example: `colcon build --packages-select demo_nodes_cpp`.",
+          "prompt_tokens": 766,
+          "new_tokens": 31,
+          "seconds": 3.8741038001608104,
+          "grounded": {
+            "in_context": 1,
+            "spans": 2,
+            "detail": [
+              {
+                "span": "--packages-select",
+                "in_context": true
+              },
+              {
+                "span": "colcon build --packages-select demo_nodes_cpp",
+                "in_context": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "question": "What are the three parts of a .action file?",
+      "retrieval": [
+        {
+          "rank": 1,
+          "score": 0.6881,
+          "chunk_id": "ROS-Framework\\interfaces\\actions\\Working-with-actions\\Creating-an-Action.rst::3",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/interfaces/actions/Working-with-actions/Creating-an-Action.html",
+          "used": true
+        },
+        {
+          "rank": 2,
+          "score": 0.6501,
+          "chunk_id": "ROS-Framework\\interfaces\\actions\\Working-with-actions\\Creating-an-Action.rst::4",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/interfaces/actions/Working-with-actions/Creating-an-Action.html",
+          "used": true
+        },
+        {
+          "rank": 3,
+          "score": 0.6497,
+          "chunk_id": "ROS-Framework\\interfaces\\Working-with-interfaces\\Recording-And-Playing-Back-Data\\Recording-And-Playing-Back-Data.rst::20",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/interfaces/Working-with-interfaces/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html",
+          "used": true
+        },
+        {
+          "rank": 4,
+          "score": 0.6438,
+          "chunk_id": "ROS-Framework\\interfaces\\actions\\Working-with-actions\\Creating-an-Action.rst::5",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/interfaces/actions/Working-with-actions/Creating-an-Action.html",
+          "used": true
+        },
+        {
+          "rank": 5,
+          "score": 0.6405,
+          "chunk_id": "ROS-Framework\\interfaces\\actions\\Working-with-actions\\Writing-an-Action-Server-Client\\Py.rst::1",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/interfaces/actions/Working-with-actions/Writing-an-Action-Server-Client/Py.html",
+          "used": false
+        }
+      ],
+      "context_chars": 4605,
+      "context_llama_tokens": 1135,
+      "runs": {
+        "base": {
+          "answer": "A .action file in ROS2 is a description of a service or action, and it typically consists of three main parts:\n\n1. **Action Definition**: This part defines the action itself, including its name, description, and the types of its input and output messages. It also specifies the action's goal and feedback messages, if applicable.\n2. **Messages**: This part defines the messages that are used by the action. These messages are typically defined in separate .msg files, which are included by the .action file. The messages define the structure and fields of the data that is sent and received by the action.\n3. **Server**: This part defines the server-side implementation of the action. It specifies the interface that the server provides for interacting",
+          "prompt_tokens": 37,
+          "new_tokens": 150,
+          "seconds": 10.22334189992398,
+          "repro_session9": false,
+          "first_divergence_token": 16
+        },
+        "base_rag": {
+          "answer": "According to the ROS2 documentation excerpts, the three parts of a `.action` file are:\n\n1. **Request**: This is the message definition sent from an action client to an action server initiating a new goal.\n2. **Result**: This is the message definition sent from an action server to an action client when a goal is done.\n3. **Feedback**: This is the message definition sent from an action server to an action client with updates about a goal.",
+          "prompt_tokens": 1204,
+          "new_tokens": 94,
+          "seconds": 6.640958300093189,
+          "grounded": {
+            "in_context": 1,
+            "spans": 1,
+            "detail": [
+              {
+                "span": ".action",
+                "in_context": true
+              }
+            ]
+          }
+        },
+        "tuned": {
+          "answer": "The three parts of a .action file are the goal, the result, and the feedback.",
+          "prompt_tokens": 37,
+          "new_tokens": 20,
+          "seconds": 2.4148347000591457,
+          "repro_session9": true
+        },
+        "tuned_rag": {
+          "answer": "The three parts are the request, result, and feedback.",
+          "prompt_tokens": 1204,
+          "new_tokens": 13,
+          "seconds": 1.8690375001169741,
+          "grounded": {
+            "in_context": 0,
+            "spans": 0,
+            "detail": []
+          }
+        }
+      }
+    },
+    {
+      "question": "How do I install colcon on RHEL?",
+      "retrieval": [
+        {
+          "rank": 1,
+          "score": 0.7576,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::2",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 2,
+          "score": 0.7576,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::13",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 3,
+          "score": 0.7365,
+          "chunk_id": "Migration-and-Upgrades\\Using-ros1_bridge-Jammy-upstream.rst::3",
+          "url": "https://docs.ros.org/en/rolling/Migration-and-Upgrades/Using-ros1_bridge-Jammy-upstream.html",
+          "used": true
+        },
+        {
+          "rank": 4,
+          "score": 0.7308,
+          "chunk_id": "Get-Started\\Installation\\Alternatives\\Ubuntu-Development-Setup.rst::5",
+          "url": "https://docs.ros.org/en/rolling/Get-Started/Installation/Alternatives/Ubuntu-Development-Setup.html",
+          "used": true
+        },
+        {
+          "rank": 5,
+          "score": 0.7285,
+          "chunk_id": "Get-Started\\Installation\\Alternatives\\RHEL-Development-Setup.rst::6",
+          "url": "https://docs.ros.org/en/rolling/Get-Started/Installation/Alternatives/RHEL-Development-Setup.html",
+          "used": true
+        }
+      ],
+      "context_chars": 4052,
+      "context_llama_tokens": 1055,
+      "runs": {
+        "base": {
+          "answer": "To install colcon on RHEL (Red Hat Enterprise Linux), you can follow these steps:\n\n1. **Update the package list**: Run the following command to update the package list:\n```\nsudo dnf update -y\n```\n2. **Install the required dependencies**: You need to install the `epel-release` package, which provides the Extra Packages for Enterprise Linux repository. Run the following command:\n```\nsudo dnf install -y epel-release\n```\n3. **Install colcon**: Once the `epel-release` package is installed, you can install colcon using the following command:\n```\nsudo dnf install -y colcon\n```\n4. **Verify the installation**: After installation, you can",
+          "prompt_tokens": 36,
+          "new_tokens": 150,
+          "seconds": 10.09607099997811,
+          "repro_session9": false,
+          "first_divergence_token": 56
+        },
+        "base_rag": {
+          "answer": "According to the excerpts, to install colcon on RHEL, you can use the following command:\n\n```\n$ sudo dnf install python3-colcon-common-extensions\n```\n\nThis is mentioned in excerpt [1] \"Using `colcon` to build packages > Prerequisites > Install colcon\".",
+          "prompt_tokens": 1124,
+          "new_tokens": 63,
+          "seconds": 4.58772090007551,
+          "grounded": {
+            "in_context": 2,
+            "spans": 2,
+            "detail": [
+              {
+                "span": "sudo dnf install python3-colcon-common-extensions",
+                "in_context": true
+              },
+              {
+                "span": "colcon",
+                "in_context": true
+              }
+            ]
+          }
+        },
+        "tuned": {
+          "answer": "You can install colcon by running the following command in your terminal:\n\n```bash\n$ sudo dnf install colcon\n```",
+          "prompt_tokens": 36,
+          "new_tokens": 27,
+          "seconds": 3.631059000035748,
+          "repro_session9": false,
+          "first_divergence_token": 24
+        },
+        "tuned_rag": {
+          "answer": "You can install colcon on RHEL by running the following command:\n\n```bash\n$ sudo dnf install python3-colcon-common-extensions\n```",
+          "prompt_tokens": 1124,
+          "new_tokens": 32,
+          "seconds": 4.5253012999892235,
+          "grounded": {
+            "in_context": 1,
+            "spans": 1,
+            "detail": [
+              {
+                "span": "sudo dnf install python3-colcon-common-extensions",
+                "in_context": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "question": "What does the --symlink-install flag do in colcon?",
+      "retrieval": [
+        {
+          "rank": 1,
+          "score": 0.7122,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::13",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 2,
+          "score": 0.7104,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::8",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 3,
+          "score": 0.7086,
+          "chunk_id": "Developer-Tools\\Debugging\\ROS-2-IDEs.rst::1",
+          "url": "https://docs.ros.org/en/rolling/Developer-Tools/Debugging/ROS-2-IDEs.html",
+          "used": true
+        },
+        {
+          "rank": 4,
+          "score": 0.6986,
+          "chunk_id": "Get-Started\\Installation\\Alternatives\\macOS-Development-Setup.rst::7",
+          "url": "https://docs.ros.org/en/rolling/Get-Started/Installation/Alternatives/macOS-Development-Setup.html",
+          "used": true
+        },
+        {
+          "rank": 5,
+          "score": 0.6865,
+          "chunk_id": "Get-Started\\Installation\\Alternatives\\Maintaining-a-Source-Checkout.rst::4",
+          "url": "https://docs.ros.org/en/rolling/Get-Started/Installation/Alternatives/Maintaining-a-Source-Checkout.html",
+          "used": true
+        }
+      ],
+      "context_chars": 4612,
+      "context_llama_tokens": 1140,
+      "runs": {
+        "base": {
+          "answer": "The `--symlink-install` flag in colcon (CMake-based build and package management system for ROS2) is used to control how packages are installed.\n\nWhen `--symlink-install` is set to `True` (which is the default), colcon creates symbolic links to the installed packages in the `install` directory. This means that the actual package files are not copied to the `install` directory, but instead, a symbolic link is created that points to the original package location.\n\nThis approach has several benefits:\n\n1. **Faster installation**: Since symbolic links are created, the installation process is faster, as colcon doesn't need to copy the entire package.\n2. **Less disk space usage**: By not copying the",
+          "prompt_tokens": 39,
+          "new_tokens": 150,
+          "seconds": 9.981149300001562,
+          "repro_session9": false,
+          "first_divergence_token": 137
+        },
+        "base_rag": {
+          "answer": "According to the excerpts, the `--symlink-install` flag in `colcon` allows the installed files to be changed by changing the files in the `source` space (e.g. Python files or other non-compiled resources) for faster iteration. This is supported on Linux and macOS, but on Windows, the default is `--merge-install` due to limitations on creating symbolic links.",
+          "prompt_tokens": 1212,
+          "new_tokens": 81,
+          "seconds": 5.7024330999702215,
+          "grounded": {
+            "in_context": 4,
+            "spans": 4,
+            "detail": [
+              {
+                "span": "--symlink-install",
+                "in_context": true
+              },
+              {
+                "span": "colcon",
+                "in_context": true
+              },
+              {
+                "span": "source",
+                "in_context": true
+              },
+              {
+                "span": "--merge-install",
+                "in_context": true
+              }
+            ]
+          }
+        },
+        "tuned": {
+          "answer": "It allows colcon to create symbolic links to the installed packages.",
+          "prompt_tokens": 39,
+          "new_tokens": 14,
+          "seconds": 1.661383500089869,
+          "repro_session9": true
+        },
+        "tuned_rag": {
+          "answer": "The --symlink-install flag allows the installed files to be changed by changing the files in the source space.",
+          "prompt_tokens": 1212,
+          "new_tokens": 23,
+          "seconds": 3.077602499863133,
+          "grounded": {
+            "in_context": 0,
+            "spans": 0,
+            "detail": []
+          }
+        }
+      }
+    },
+    {
+      "question": "How do I create a ROS2 workspace?",
+      "retrieval": [
+        {
+          "rank": 1,
+          "score": 0.8242,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Creating-A-Workspace\\Creating-A-Workspace.rst::3",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Creating-A-Workspace/Creating-A-Workspace.html",
+          "used": true
+        },
+        {
+          "rank": 2,
+          "score": 0.8133,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Creating-A-Workspace\\Creating-A-Workspace.rst::4",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Creating-A-Workspace/Creating-A-Workspace.html",
+          "used": true
+        },
+        {
+          "rank": 3,
+          "score": 0.8036,
+          "chunk_id": "Developer-Tools\\Build\\Setup-ROS-2-with-VSCode-and-Docker-Container.rst::4",
+          "url": "https://docs.ros.org/en/rolling/Developer-Tools/Build/Setup-ROS-2-with-VSCode-and-Docker-Container.html",
+          "used": true
+        },
+        {
+          "rank": 4,
+          "score": 0.8035,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Colcon-Tutorial.rst::5",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html",
+          "used": true
+        },
+        {
+          "rank": 5,
+          "score": 0.7958,
+          "chunk_id": "ROS-Framework\\client-libraries\\Working-with-Client-Libraries\\Creating-A-Workspace\\Creating-A-Workspace.rst::2",
+          "url": "https://docs.ros.org/en/rolling/ROS-Framework/client-libraries/Working-with-Client-Libraries/Creating-A-Workspace/Creating-A-Workspace.html",
+          "used": true
+        }
+      ],
+      "context_chars": 4171,
+      "context_llama_tokens": 1075,
+      "runs": {
+        "base": {
+          "answer": "To create a ROS2 workspace, you can follow these steps:\n\n1. **Install ROS2**: First, make sure you have ROS2 installed on your system. You can download and install it from the official ROS2 website: <https://docs.ros.org/en/ros2/Tutorials/Install-ROS-2.html>\n\n2. **Create a new directory**: Create a new directory where you want to create your ROS2 workspace. For example, you can create a directory named \"my_ros2_workspace\" in your home directory.\n\n3. **Initialize the workspace**: Navigate to the directory you just created and run the following command to initialize the workspace:\n   ```\n   ros2 init\n   ```\n\n   This command will create the necessary directories",
+          "prompt_tokens": 35,
+          "new_tokens": 150,
+          "seconds": 10.13504539988935,
+          "repro_session9": false,
+          "first_divergence_token": 62
+        },
+        "base_rag": {
+          "answer": "To create a ROS2 workspace, follow these steps:\n\n1. Create a new directory for your workspace. For example, let's name it `ros2_ws`. You can do this using the following command:\n\n   [Linux]\n   ```\n   $ mkdir -p ~/ros2_ws/src\n   $ cd ~/ros2_ws/src\n   ```\n\n   [macOS]\n   ```\n   $ mkdir -p ~/ros2_ws/src\n   $ cd ~/ros2_ws/src\n   ```\n\n   [Windows]\n   ```\n   $ md \\ros2_ws\\src\n   $ cd \\ros2_ws\\src\n   ```\n\n2. Create a `src` directory inside your workspace directory. This is where you will put your",
+          "prompt_tokens": 1142,
+          "new_tokens": 150,
+          "seconds": 10.104091100161895,
+          "grounded": {
+            "in_context": 6,
+            "spans": 6,
+            "detail": [
+              {
+                "span": "mkdir -p ~/ros2_ws/src",
+                "in_context": true
+              },
+              {
+                "span": "cd ~/ros2_ws/src",
+                "in_context": true
+              },
+              {
+                "span": "md \\ros2_ws\\src",
+                "in_context": true
+              },
+              {
+                "span": "cd \\ros2_ws\\src",
+                "in_context": true
+              },
+              {
+                "span": "ros2_ws",
+                "in_context": true
+              },
+              {
+                "span": "src",
+                "in_context": true
+              }
+            ]
+          }
+        },
+        "tuned": {
+          "answer": "You can create a workspace by running the following command in your terminal:\n\n```bash\n$ mkdir ~/ros2_ws\n```",
+          "prompt_tokens": 35,
+          "new_tokens": 26,
+          "seconds": 3.1751149999909103,
+          "repro_session9": true
+        },
+        "tuned_rag": {
+          "answer": "You can create a workspace by running the following command in your terminal:\n\n```bash\n$ mkdir -p ~/ros2_ws/src\n$ cd ~/ros2_ws/src\n```",
+          "prompt_tokens": 1142,
+          "new_tokens": 37,
+          "seconds": 4.651353599969298,
+          "grounded": {
+            "in_context": 2,
+            "spans": 2,
+            "detail": [
+              {
+                "span": "mkdir -p ~/ros2_ws/src",
+                "in_context": true
+              },
+              {
+                "span": "cd ~/ros2_ws/src",
+                "in_context": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "peak_memory_gb": 7.06,
+  "summary": {
+    "base": {
+      "mean_new_tokens": 150.0,
+      "mean_tok_s": 14.670046868796097,
+      "grounded_in_context": 0,
+      "grounded_spans": 0,
+      "repro_matches": 0,
+      "repro_total": 6
+    },
+    "base_rag": {
+      "mean_new_tokens": 85.0,
+      "mean_tok_s": 14.109460397069663,
+      "grounded_in_context": 19,
+      "grounded_spans": 19,
+      "repro_matches": 0,
+      "repro_total": 0
+    },
+    "tuned": {
+      "mean_new_tokens": 23.833333333333332,
+      "mean_tok_s": 8.111538783600485,
+      "grounded_in_context": 0,
+      "grounded_spans": 0,
+      "repro_matches": 5,
+      "repro_total": 6
+    },
+    "tuned_rag": {
+      "mean_new_tokens": 27.333333333333332,
+      "mean_tok_s": 7.520514788054604,
+      "grounded_in_context": 5,
+      "grounded_spans": 6,
+      "repro_matches": 0,
+      "repro_total": 0
+    }
+  }
+}

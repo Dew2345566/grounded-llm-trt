@@ -91,9 +91,10 @@ class Retriever:
         self.texts: dict[str, str] | None = None
         if chunks_path:
             self.texts = {}
-            for line in Path(chunks_path).open(encoding="utf-8"):
-                c = json.loads(line)
-                self.texts[c["chunk_id"]] = c["text"]
+            with Path(chunks_path).open(encoding="utf-8") as f:
+                for line in f:
+                    c = json.loads(line)
+                    self.texts[c["chunk_id"]] = c["text"]
 
         self._model = None
 

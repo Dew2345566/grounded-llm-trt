@@ -26,7 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 # RST section underlines, in the order Sphinx conventionally nests them.
@@ -80,7 +80,7 @@ def clean_inline(text: str) -> str:
     text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
     text = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"\1", text)
     # Anchors: .. _Label:
-    text = re.sub(r"^\.\.\s+_[^:]+:\s*$", "", text, flags=re.M)
+    text = re.sub(r"^\.\.\s+_[^:]+:\s*$", "", text, flags=re.MULTILINE)
     # Substitutions |name|
     text = re.sub(r"\|([^|]+)\|", r"\1", text)
     return text
@@ -321,7 +321,7 @@ def main() -> None:
     for f in files:
         try:
             all_sections.extend(parse_file(f, src_root))
-        except Exception as e:  # keep going; report at the end
+        except Exception as e:  # noqa: BLE001 - batch job: one bad file must not abort the corpus
             print(f"  ! failed {f}: {e}")
 
     if args.preview:

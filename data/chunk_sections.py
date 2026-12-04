@@ -56,9 +56,9 @@ import argparse
 import json
 import re
 import statistics
-from dataclasses import dataclass, asdict
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Callable
 
 # bge-base-en-v1.5 is BERT-based: hard limit 512 tokens including [CLS]/[SEP].
 EMBED_MODEL = "BAAI/bge-base-en-v1.5"
@@ -488,7 +488,8 @@ def main() -> None:
 
     count, mode = get_token_counter()
 
-    sections = [json.loads(l) for l in Path(args.inp).open(encoding="utf-8")]
+    with Path(args.inp).open(encoding="utf-8") as f:
+        sections = [json.loads(l) for l in f]
 
     chunks: list[Chunk] = []
     for section, n_merged in merge_small_sections(sections, count):

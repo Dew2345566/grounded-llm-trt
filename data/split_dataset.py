@@ -183,7 +183,7 @@ def describe(name: str, rows: list[dict]) -> None:
     print(f"  with code:  {with_code:,} ({with_code / max(len(rows),1):.0%})")
     print(f"  answer len: median {ans_len[len(ans_len)//2] if ans_len else 0} chars, "
           f"max {ans_len[-1] if ans_len else 0}")
-    print(f"  top areas:  " + ", ".join(f"{k} {v}" for k, v in strata.most_common(4)))
+    print("  top areas:  " + ", ".join(f"{k} {v}" for k, v in strata.most_common(4)))
 
 
 def main() -> None:
@@ -195,7 +195,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
-    pairs = [json.loads(l) for l in Path(args.inp).open(encoding="utf-8")]
+    with Path(args.inp).open(encoding="utf-8") as f:
+        pairs = [json.loads(l) for l in f]
     train, val, info = split_by_document(pairs, args.val_frac, args.seed)
 
     print(f"Input:      {len(pairs):,} pairs across {info['n_docs']:,} documents")

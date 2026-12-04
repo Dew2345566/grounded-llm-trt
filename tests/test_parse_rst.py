@@ -5,12 +5,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from data.parse_rst import (  # noqa: E402
+from data.parse_rst import (
     clean_inline,
     clean_inline_outside_code,
+    is_underline,
     process_directives,
     split_sections,
-    is_underline,
 )
 
 

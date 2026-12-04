@@ -115,7 +115,7 @@ def verify(embeddings: torch.Tensor, chunks: list[dict]) -> None:
     if n != len(chunks):
         print(f"  row count            FAIL  {n} vs {len(chunks)} chunks"); ok = False
     else:
-        print(f"  row count            OK    matches chunk count")
+        print("  row count            OK    matches chunk count")
 
     if d != EMBED_DIM:
         print(f"  dimension            FAIL  expected {EMBED_DIM}"); ok = False

@@ -257,9 +257,9 @@ def run_compare(cfg: PipelineConfig, questions: list[str], configs: list[str],
     """
     import torch
     try:
-        from rag.retriever import Retriever          # run as a script
+        from rag.retriever import Retriever  # run as a script
     except ImportError:
-        from src.rag.retriever import Retriever      # imported as a package
+        from src.rag.retriever import Retriever  # imported as a package
 
     bad = [c for c in configs if c not in ALL_CONFIGS]
     if bad:

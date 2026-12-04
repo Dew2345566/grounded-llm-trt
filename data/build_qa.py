@@ -46,12 +46,11 @@ import json
 import os
 import random
 import re
-import sys
 import time
 from collections import defaultdict
-from dataclasses import dataclass, asdict
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Callable
 
 CACHE_DIR = Path("data/processed/.qa_cache")
 BANNED_QUESTION_PHRASES = [
@@ -454,7 +453,8 @@ def main() -> None:
                     help="show the sample and one prompt, make no API calls")
     args = ap.parse_args()
 
-    chunks = [json.loads(l) for l in Path(args.inp).open(encoding="utf-8")]
+    with Path(args.inp).open(encoding="utf-8") as f:
+        chunks = [json.loads(l) for l in f]
     sample = stratified_sample(chunks, args.max_chunks, args.max_per_doc, args.seed)
 
     print(f"Corpus:   {len(chunks):,} chunks across "

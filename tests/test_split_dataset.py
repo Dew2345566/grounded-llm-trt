@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from data.split_dataset import split_by_document, check_leakage, top_dir  # noqa: E402
+from data.split_dataset import check_leakage, split_by_document, top_dir
 
 
 def make(doc, chunk, q):

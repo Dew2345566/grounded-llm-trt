@@ -1,0 +1,15 @@
+# Tool configuration only (no [project] table, no build system): this repo is a set of
+# scripts run from the repo root, not an installable package. Having the config in one
+# committed file is what makes `ruff check` and `pytest` give the same answer locally
+# and in CI.
+
+[tool.pytest.ini_options]
+# The cloned ROS2 docs corpus under data/raw contains its own test_*.py files; a bare
+# `pytest` would try to collect them and fail. Our tests live in tests/ only.
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+# Generated or downloaded data, and notebooks (exported from Kaggle/Colab, not linted).
+extend-exclude = ["data/raw", "data/processed", "notebooks"]

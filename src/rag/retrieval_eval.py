@@ -42,10 +42,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-import torch
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from retriever import Retriever  # noqa: E402
+from retriever import Retriever
 
 STOPWORDS = {
     "how", "do", "i", "what", "the", "a", "an", "is", "are", "to", "in", "for",
@@ -201,7 +199,8 @@ def main() -> None:
                     help="evaluate only the first N questions (for a quick check)")
     args = ap.parse_args()
 
-    pairs = [json.loads(l) for l in Path(args.qa).open(encoding="utf-8")]
+    with Path(args.qa).open(encoding="utf-8") as f:
+        pairs = [json.loads(l) for l in f]
     if args.limit:
         pairs = pairs[: args.limit]
 

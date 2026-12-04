@@ -18,15 +18,21 @@ the clipping threshold is applied to scaled gradients and max_norm means
 nothing.
 """
 
-import json, math, os, time
-from dataclasses import dataclass, field, asdict
+import json
+import math
+import time
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import torch
-from torch.utils.data import Dataset, DataLoader
-from transformers import (AutoModelForCausalLM, AutoTokenizer,
-                          BitsAndBytesConfig, get_cosine_schedule_with_warmup)
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from torch.utils.data import DataLoader, Dataset
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    BitsAndBytesConfig,
+    get_cosine_schedule_with_warmup,
+)
 
 
 @dataclass
@@ -63,7 +69,8 @@ class QADataset(Dataset):
 
     def __init__(self, path, tokenizer, max_len):
         self.tok, self.max_len = tokenizer, max_len
-        self.rows = [json.loads(l) for l in open(path, encoding="utf-8")]
+        with open(path, encoding="utf-8") as f:
+            self.rows = [json.loads(l) for l in f]
 
     def __len__(self):
         return len(self.rows)
@@ -167,7 +174,8 @@ def train(cfg):
 
     scaler = torch.amp.GradScaler("cuda")       # required for fp16
 
-    json.dump(asdict(cfg), open(Path(cfg.output_dir) / "config.json", "w"), indent=2)
+    with open(Path(cfg.output_dir) / "config.json", "w") as f:
+        json.dump(asdict(cfg), f, indent=2)
     print(f"total optimizer steps: {total_steps} "
           f"(effective batch {cfg.micro_batch_size * cfg.grad_accum_steps})")
 

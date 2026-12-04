@@ -5,8 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.rag.pipeline import (SYSTEM_PROMPT, build_messages, code_spans,  # noqa: E402
-                              groundedness)
+from src.rag.pipeline import SYSTEM_PROMPT, build_messages, code_spans, groundedness
 
 ANSWER = (
     "Install it with:\n\n"

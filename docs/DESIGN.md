@@ -70,3 +70,29 @@ step of 351.
 **Reasoning:** Validation loss is lowest at step 100 and the model overfits after about one
 epoch on 1,881 examples.
 **Revisit if:** The training set grows or regularisation changes the overfitting point.
+
+### 2026-12-04 — 2x2 ablation {base, tuned} x {no context, context}, not three columns
+**Choice:** Run four configurations: base, base + RAG, tuned, tuned + RAG.
+**Alternatives considered:** Three columns (base, tuned, tuned + RAG).
+**Reasoning:** Without base + RAG you cannot tell whether fine-tuning adds anything once
+retrieval is present. Measured: for facts it does not here (both RAG configs copy
+`python3-colcon-common-extensions` for Ubuntu and RHEL), but it does for brevity (27.3 vs 85
+mean new tokens with context).
+**Revisit if:** The val-set evaluation shows the fine-tune adding correctness on top of retrieval.
+
+### 2026-12-04 — Regenerate every column on one machine and dtype
+**Choice:** Re-run the no-context cells on the RTX 5070 Ti (fp16 compute) instead of reusing
+the Session 9 outputs from the T4.
+**Alternatives considered:** Reuse `benchmarks/ablation_base_vs_tuned.json` for the first two columns.
+**Reasoning:** Greedy decoding is not reproducible across GPUs with 4-bit matmuls. Measured:
+0/6 base answers and 5/6 tuned answers reproduced Session 9, so mixing machines would mix
+numerical drift into the comparison.
+**Revisit if:** A deterministic-kernel setting makes cross-GPU output stable.
+
+### 2026-12-04 — Load once and toggle with `disable_adapter()`
+**Choice:** Load the 4-bit base once, wrap it with the LoRA adapter, and run the base
+configurations inside `model.disable_adapter()`.
+**Alternatives considered:** Load the base and the adapter model separately.
+**Reasoning:** One 5.9 GB load (peak 7.06 GB) instead of two, and "base" is guaranteed to be
+the same quantised weights as "tuned".
+**Revisit if:** The adapter is merged (Phase 4) and the two models become separate checkpoints.

@@ -91,3 +91,33 @@ Next: pipeline.py (retrieval → prompt → generate), then 3-way ablation.
 
 ## Session 12
 Not recorded.
+
+## 2026-12-04 — Session 13 — RAG generation + docs cleanup (Windows PC, ~2 h)
+**Goal:** Run the retrieval -> prompt -> generation pipeline for the first time and fill the
+2x2 ablation; clean up the docs debt.
+**Done:**
+- Agent setup committed; README results-first rewrite plus docs repair (08c0488).
+- Installed peft 0.21.3, bitsandbytes 0.50.2, accelerate 1.15.0.
+- NF4 spike on sm_120 passed (output cosine 0.9959 vs fp16).
+- Wrote `src/rag/pipeline.py` and 7 tests (22 pass).
+- Ran the 2x2 compare, {base, tuned} x {no context, RAG} on 6 questions (fee17b4).
+**Numbers:**
+- Peak 7.06 GB (load 5.89 GB). Q1 top-1 cosine 0.782, context 886 Llama tokens.
+- Both base_rag and tuned_rag output `python3-colcon-common-extensions` for Ubuntu (apt) and
+  RHEL (dnf); base and tuned without context do not.
+- Verbatim groundedness of code spans: base_rag 19/19, tuned_rag 5/6 (the miss is a valid
+  `colcon build --packages-select demo_nodes_cpp` not present verbatim in the context).
+- Mean new tokens: base 150 (always truncated), base_rag 85, tuned 23.8, tuned_rag 27.3.
+- Session 9 reproduction under greedy decoding: tuned 5/6 identical, base 0/6 (first
+  divergence at tokens 117, 128, 16, 56, 137, 62). Accepted as numerical drift (T4 vs 5070 Ti).
+**Bugs:**
+- (a) `pipeline.py` was recorded in CLAUDE.md as written but had never been committed.
+- (b) peft, bitsandbytes and accelerate were missing on the PC.
+- (c) The HF download stalled at 0 MB/s after 2.4 GB (process alive, 4 `.incomplete` blobs).
+  A 20 s byte-rate measurement showed it was hung, not slow. Restarting with
+  `HF_HUB_DISABLE_XET=1` resumed at 23 MB/s and finished in 12 min. One data point, cause
+  not proven.
+- (d) Bare `pytest` at the repo root collects `data/raw/ros2_docs` tests and errors;
+  `pytest tests` is clean.
+**Next:** Add pytest `testpaths = ["tests"]`; install ruff and lint; then Phase 4 step 3,
+`merge_adapter.py`.

@@ -40,7 +40,7 @@ retrieval supplies facts.
 |---|---|---|
 | 1 Data | ✅ done | 334 `.rst` → 4,707 sections → 5,893 chunks (exact tokenizer, 260 stubs dropped) → 2,163 Q&A pairs across 255 docs → train 1,881 / val 282, split by document, zero leakage |
 | 2 QLoRA | ✅ trained | Kaggle T4, fp16 + GradScaler (`src/training/train_qlora_t4.py`), 351 steps, best val loss **1.4835** (ppl 4.41) at **step 100**; overfits after ~1 epoch. Base vs tuned: 1/6 → 2/6 fully correct (`benchmarks/ablation_base_vs_tuned.json`) |
-| 3 RAG | 🟡 mostly | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` not yet written (was never committed) |
+| 3 RAG | ✅ done (dense) | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` 2×2 compare run on the 5070 Ti: both RAG configs copy `python3-colcon-common-extensions`; peak 7.06 GB (`benchmarks/ablation_rag.json`) |
 | 4 TRT-LLM | ⬜ not started | `merge_adapter.py` does not exist yet |
 | 5 Eval + app | ⬜ not started | |
 
@@ -65,7 +65,7 @@ Windows PC (gitignored), with a backup `adapter.zip`. Not yet on the Hugging Fac
 
 | Machine | Can run | Cannot run | Notes |
 |---|---|---|---|
-| **Windows PC**, RTX 5070 Ti 16 GB (Blackwell, sm_120) | Everything: 4-bit generation, training, TRT-LLM | — | Needs torch **cu128** wheels (torch 2.11+cu128 installed). Native **bf16**. Python 3.10. Default shell is CMD; paths contain a space, so quote them |
+| **Windows PC**, RTX 5070 Ti 16 GB (Blackwell, sm_120) | Everything: 4-bit generation, training, TRT-LLM | — | Needs torch **cu128** wheels (torch 2.11+cu128 installed). Native **bf16**. Python 3.10. Default shell is CMD; paths contain a space, so quote them. peft 0.21.3, bitsandbytes 0.50.2, accelerate 1.15.0 installed and tested; Llama-3-8B cached |
 | **MacBook** (Apple Silicon) | Data pipeline, embedding on MPS (3.8× faster than Windows CPU), retrieval, tests | `bitsandbytes`, CUDA, TRT-LLM | Use `/Library/Frameworks/Python.framework/Versions/3.10/bin/python3`. The conda `base` torch is broken |
 | **Kaggle** T4 ×2 (Turing, sm_75) | Training, generation | bf16 | ~15 GB usable per GPU, 30 GPU-hours/week, use one GPU |
 
@@ -129,14 +129,14 @@ planning Phase 4**; assume it may need WSL2 or Docker on the Windows PC.
   returns True even when kernels are missing, so test with a real CUDA op.
 - **Quota-bound generation:** the Q&A generator caches every API response keyed by
   `(chunk_id, model, per_chunk)`, so a rate-limit wall costs nothing on re-run.
+- **Greedy is not cross-GPU reproducible with 4-bit:** Session 9 (T4) vs 5070 Ti matched
+  5/6 tuned, 0/6 base. Regenerate all ablation columns on one machine.
+- **HF downloads can hang silently** (0 MB/s, process alive). Measure bytes over 20 s;
+  restarting resumes `.incomplete` files; `HF_HUB_DISABLE_XET=1` worked once.
 
 ## Remaining roadmap (in order)
 
 **Phase 3 — finish**
-1. Run `src/rag/pipeline.py --compare` on the Windows PC with the adapter at
-   `adapter/qlora-ros2/best`, over the 6 questions in `benchmarks/ablation_base_vs_tuned.json` → fill column 3 of the
-   ablation table. The question to answer: does the model copy
-   `python3-colcon-common-extensions` from the context?
 2. Optional: `bm25.py` plus a dense / sparse / hybrid hit@5 ablation.
 
 **Phase 4 — TensorRT-LLM** (the riskiest part)

@@ -7,7 +7,7 @@
 > A Llama-3-8B assistant fine-tuned with QLoRA on ROS2 documentation, grounded with a
 > custom PyTorch RAG pipeline, and accelerated for inference with NVIDIA TensorRT-LLM.
 
-**Status:** Phases 1–3 (data, QLoRA, retrieval) complete; RAG generation, TensorRT-LLM and evaluation in progress.
+**Status:** Phases 1–3 (data, QLoRA, retrieval, RAG generation) complete; TensorRT-LLM and full evaluation in progress.
 
 ---
 
@@ -19,7 +19,7 @@ Question: **"How do I install colcon on Ubuntu?"**
 |---|---|---|
 | Base Llama-3-8B-Instruct | `sudo apt install colcon` | No such package |
 | + QLoRA fine-tune | `sudo apt install colcon-common-extensions` | Right shape, wrong string |
-| + Dense retrieval (retrieval only; grounded generation pending) | Chunk containing `python3-colcon-common-extensions` at rank 1, cosine 0.782 | Exact string present in the retrieved context |
+| + Retrieval-grounded generation | `sudo apt install python3-colcon-common-extensions` | Exact string, copied from the rank-1 chunk (cosine 0.782) |
 
 Fine-tuning teaches form, retrieval supplies facts.
 
@@ -75,11 +75,18 @@ versus 0.599 on low-overlap ones.
 
 ### Ablation (6 hand-checked questions)
 
-| Configuration | Fully correct (6 hand-checked questions) | Notes |
-|---|---|---|
-| Base Llama-3-8B | 1/6 | Invents `ros2 init` and `apt install colcon` |
-| + QLoRA fine-tune | 2/6 | 3 more improved; correct style, wrong exact strings |
-| + RAG grounding | pending | |
+| Configuration | Fully correct (6 hand-checked questions) | Exact `python3-colcon-common-extensions` (Ubuntu + RHEL) | Notes |
+|---|---|---|---|
+| Base Llama-3-8B | 1/6 | no | Invents `ros2 init` and `apt install colcon` |
+| Base + RAG | not hand-graded yet | yes, 2/2 | Copies the command from the retrieved chunk |
+| + QLoRA fine-tune | 2/6 | no | 3 more improved; correct style, wrong exact strings |
+| + QLoRA + RAG | not hand-graded yet | yes, 2/2 | Same exact string, in a shorter answer |
+
+Generated on RTX 5070 Ti, 4-bit NF4, fp16 compute, greedy, max 150 new tokens; results in `benchmarks/ablation_rag.json`.
+
+Retrieval alone already fixes the base model on these questions, so the fine-tune's measured
+contribution is style and length (27.3 vs 85 mean new tokens with context), not facts. The
+val-set evaluation will test whether that holds.
 
 Val-set ablation with correctness and faithfulness metrics: pending (Phase 5).
 

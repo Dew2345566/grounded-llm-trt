@@ -41,7 +41,7 @@ retrieval supplies facts.
 | 1 Data | ✅ done | 334 `.rst` → 4,707 sections → 5,893 chunks (exact tokenizer, 260 stubs dropped) → 2,163 Q&A pairs across 255 docs → train 1,881 / val 282, split by document, zero leakage |
 | 2 QLoRA | ✅ trained | Kaggle T4, fp16 + GradScaler (`src/training/train_qlora_t4.py`), 351 steps, best val loss **1.4835** (ppl 4.41) at **step 100**; overfits after ~1 epoch. Base vs tuned: 1/6 → 2/6 fully correct (`benchmarks/ablation_base_vs_tuned.json`) |
 | 3 RAG | ✅ done (dense) | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` 2×2 compare run on the 5070 Ti: both RAG configs copy `python3-colcon-common-extensions`; peak 7.06 GB (`benchmarks/ablation_rag.json`) |
-| 4 TRT-LLM | ⬜ not started | `merge_adapter.py` does not exist yet |
+| 4 TRT-LLM | ⬜ next: merge (session 1), TRT-LLM PyTorch backend + quantisation (session 2) | `merge_adapter.py` does not exist yet |
 | 5 Eval + app | ⬜ not started | |
 
 The trained adapter is **not in git**: it lives at `adapter/qlora-ros2/best/` on the
@@ -54,8 +54,6 @@ Windows PC (gitignored), with a backup `adapter.zip`. Not yet on the Hugging Fac
   micro-batch 2, seq 1024, 3 epochs; reality was `NousResearch/Meta-Llama-3-8B-Instruct`,
   micro-batch 1 × accum 16, seq 512, best checkpoint at step 100). The training scripts do
   not read the YAML at all.
-- The ROS2 docs corpus is not pinned to a commit SHA, so the numbers are not reproducible
-  from a fresh clone (a later clone gave 336 files / 5,950 chunks).
 - `data/build_qa.py` line ~502 still stops on `n_failed > 20 and n_failed > n_called`,
   which never fires once most calls have succeeded (it printed 412 errors when the daily
   quota ran out). Replace with a consecutive-failure counter that resets on success.
@@ -65,12 +63,21 @@ Windows PC (gitignored), with a backup `adapter.zip`. Not yet on the Hugging Fac
 
 | Machine | Can run | Cannot run | Notes |
 |---|---|---|---|
-| **Windows PC**, RTX 5070 Ti 16 GB (Blackwell, sm_120) | Everything: 4-bit generation, training, TRT-LLM | — | Needs torch **cu128** wheels (torch 2.11+cu128 installed). Native **bf16**. Python 3.10. Default shell is CMD; paths contain a space, so quote them. peft 0.21.3, bitsandbytes 0.50.2, accelerate 1.15.0 installed and tested; Llama-3-8B cached |
+| **Windows PC**, RTX 5070 Ti 16 GB (Blackwell, sm_120) | Everything: 4-bit generation, training, TRT-LLM | — | Needs torch **cu128** wheels (torch 2.11+cu128 installed). Native **bf16**. Python 3.10. Default shell is CMD; paths contain a space, so quote them. peft 0.21.3, bitsandbytes 0.50.2, accelerate 1.15.0 installed and tested; Llama-3-8B cached. 34 GB RAM; C: nearly full (66 GB free) → large artefacts (merged checkpoint, WSL distro, Docker data) go on D: (177 GB free), e.g. `D:\llm\` |
 | **MacBook** (Apple Silicon) | Data pipeline, embedding on MPS (3.8× faster than Windows CPU), retrieval, tests | `bitsandbytes`, CUDA, TRT-LLM | Use `/Library/Frameworks/Python.framework/Versions/3.10/bin/python3`. The conda `base` torch is broken |
 | **Kaggle** T4 ×2 (Turing, sm_75) | Training, generation | bf16 | ~15 GB usable per GPU, 30 GPU-hours/week, use one GPU |
 
-TensorRT-LLM platform support changes between releases. **Check the current docs before
-planning Phase 4**; assume it may need WSL2 or Docker on the Windows PC.
+**TensorRT-LLM facts** (checked 2026-12-04 from Dew's research; re-verify against the
+installed version before relying on them):
+- Linux only. On this PC it runs in WSL2, preferably in the NGC release container
+  `nvcr.io/nvidia/tensorrt-llm/release`.
+- TRT-LLM 1.4 removed the TensorRT engine backend (no `trtllm-build`, no
+  `convert_checkpoint.py`). It uses the PyTorch backend only, through the LLM API,
+  `trtllm-serve` or `trtllm-bench`, and loads HF checkpoints directly.
+- The support matrix lists SM120 with FP16/BF16/FP8/FP4/INT8/INT4.
+- Llama-3-8B bf16 is about 16 GB and does not fit the 16 GB 5070 Ti. The TRT-LLM model
+  must be quantised (FP8 or NVFP4 via ModelOpt, or INT4-AWQ). The HF baseline stays NF4
+  (bitsandbytes).
 
 ## Hard rules (both agents)
 
@@ -134,26 +141,27 @@ planning Phase 4**; assume it may need WSL2 or Docker on the Windows PC.
 - **HF downloads can hang silently** (0 MB/s, process alive). Measure bytes over 20 s;
   restarting resumes `.incomplete` files; `HF_HUB_DISABLE_XET=1` worked once.
 
-## Remaining roadmap (in order)
+## Sprint: finish by Sunday 2026-12-06 (about 3 h per session, riskiest first)
 
-**Phase 3 — finish**
-2. Optional: `bm25.py` plus a dense / sparse / hybrid hit@5 ablation.
-
-**Phase 4 — TensorRT-LLM** (the riskiest part)
-3. `src/training/merge_adapter.py` → standalone FP16 (or bf16) checkpoint.
-4. Feasibility spike: install TRT-LLM and build a tiny engine — nothing else — to learn
-   the real platform constraints first.
-5. `src/deploy/export_trtllm.sh` → FP16 engine, then INT8 / FP8.
-6. `src/eval/benchmark.py` → tokens/s and TTFT, HF Transformers vs TRT-LLM (vLLM if
-   feasible), batch 1/4/8, hardware stated. RTX 5070 Ti first; T4 as a second architecture
-   if time allows.
-
-**Phase 5 — evaluation, app, polish**
-7. `src/eval/answer_eval.py` → three-way ablation over the val set (correctness and
-   faithfulness), not just six questions.
-8. `src/deploy/app.py` (Gradio): chat, retrieved sources with scores and doc links, and a
-   Base / Fine-tuned / +RAG mode toggle. Record the demo GIF from it.
-9. README final pass, re-pinned `requirements.txt`, Dockerfile, green CI.
+- **Session 1 (Fri Dec 4):** pytest testpaths + ruff config pinned; corpus SHA pinned
+  (`scripts/fetch_corpus.sh`); `build_qa` stop condition fixed with a regression test;
+  `src/training/merge_adapter.py` (streaming per-shard merge into bf16 on D:, verified per
+  module, by next-token logits on CPU in bf16, and by NF4 generation on the 6 questions);
+  WSL2 + Docker installed by Dew, container pull started.
+- **Session 2:** TRT-LLM spike, hard time-box 3 h: the container sees the GPU → the
+  TinyLlama example runs → our merged model, quantised (FP8/NVFP4/INT4-AWQ), answers the 6
+  eval questions. Fallback if quantising on 16 GB is impossible: benchmark
+  `nvidia/Llama-3.1-8B-Instruct-FP8` for speed only, and say so in LIMITATIONS. If WSL2
+  itself fails: stop and tell Dew.
+- **Session 3:** `src/eval/benchmark.py` (HF NF4 vs TRT-LLM: tokens/s, TTFT, peak memory,
+  batch 1/4/8, same prompts, hardware stated); `src/eval/answer_eval.py` over all 282 val
+  questions × 4 configs, run overnight. Metrics with no new dependencies: token F1 vs
+  reference, code-span recall, grounded-span rate, answer length.
+- **Session 4:** `src/deploy/app.py` (Gradio): chat, sources with scores and doc links,
+  Base / Fine-tuned / +RAG toggle. Dew records the demo GIF.
+- **Session 5:** README final pass (results first, all three tables, GIF), requirements
+  re-pinned to installed versions, LIMITATIONS, CI green, push.
+- **Cut unless ahead:** BM25 hybrid, vLLM, T4 benchmark, Dockerfile, HF Hub upload.
 
 ## Coding standards
 

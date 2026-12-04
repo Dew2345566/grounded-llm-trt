@@ -131,6 +131,7 @@ git clone https://github.com/Dew2345566/grounded-llm-trt.git
 cd grounded-llm-trt
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+bash scripts/fetch_corpus.sh   # ROS2 docs pinned to 46ba778 (2026-07-27)
 ```
 
 Note: `requirements.txt` is being re-pinned to the versions actually tested (torch 2.11+cu128, transformers 5.x).
@@ -153,7 +154,7 @@ Full list in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
 - Retrieval metrics are a lower bound (single gold label per question), and synthetic questions echo chunk vocabulary.
 - The base-vs-tuned ablation covers only 6 hand-graded questions; it is not statistically meaningful.
 - Dense retrieval misses exact CLI flags described in words; a BM25 hybrid is future work.
-- The ROS2 docs corpus is not yet pinned to a commit SHA, so numbers are not yet reproducible from a fresh clone.
+- The ROS2 docs corpus is pinned to commit 46ba778 via `scripts/fetch_corpus.sh`; a later clone gave different counts (336 files / 5,950 chunks).
 
 ## License
 

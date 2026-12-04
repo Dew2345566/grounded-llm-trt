@@ -1,0 +1,4 @@
+# Shell scripts run inside WSL/Linux, where CRLF line endings break bash
+# ("$'\r': command not found"). Force LF in the index and the working tree,
+# even when checked out on Windows.
+*.sh text eol=lf

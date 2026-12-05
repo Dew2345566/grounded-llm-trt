@@ -26,6 +26,7 @@ from src.eval.benchmark import (
     prompt_hash,
     render_report,
     token_stats,
+    windows_name,
 )
 from src.trtllm.generate import Checker
 
@@ -214,6 +215,7 @@ def test_render_report_tables_and_ratios():
     assert "NF4" in md and "FP8" in md
     assert "change together" in md                 # the confound caveat is always present
     assert "NVIDIA GeForce RTX 5070 Ti" in md
+    assert "between separate runs" in md           # the run-to-run noise caveat
 
 
 def test_report_refuses_mismatched_prompt_hashes():
@@ -231,3 +233,17 @@ def test_report_refuses_failed_checks_and_method_mismatch():
     assert any("failed checks" in p for p in problems)
     assert any("new_tokens" in p for p in problems)
     assert check_comparable(make_payload(), make_payload(backend="trtllm_fp8")) == []
+
+
+# -- OS naming ----------------------------------------------------------------------------
+
+
+def test_windows_name_uses_build_number():
+    assert windows_name("10.0.26200") == "Windows 11 (build 26200)"
+    assert windows_name("10.0.22000") == "Windows 11 (build 22000)"
+    assert windows_name("10.0.19045") == "Windows 10 (build 19045)"
+
+
+def test_windows_name_malformed_falls_back():
+    for bad in ("", "10", "10.0", "10.0.abc", "garbage"):
+        assert windows_name(bad) == "Windows"

@@ -462,6 +462,11 @@ def render_report(hf: dict, trt: dict) -> str:
     lines.append("- TRT-LLM preallocates its KV cache pool (a fixed fraction of the memory "
                  "free after the weights), so its peak MiB is a reservation and is nearly "
                  "constant across b; HF grows its cache on demand.")
+    lines.append("- The medians are within one run; between separate runs the decode rate "
+                 "moved more, because GPU boost clocks are not locked (locking needs admin "
+                 "rights); see docs/LIMITATIONS.md for the measured spread. Treat "
+                 "differences of 10-15% between cells as noise; the speedups are far "
+                 "larger than that.")
     lines.append("- One GPU, one machine, one model, six prompts per scenario, "
                  f"{reps} repetitions: the medians are stable, but they are not a "
                  "population statistic. Greedy output is not guaranteed identical across "
@@ -476,8 +481,24 @@ def render_report(hf: dict, trt: dict) -> str:
 # --------------------------------------------------------------------------------------
 
 
+def windows_name(version: str) -> str:
+    """
+    "10.0.26200" -> "Windows 11 (build 26200)". platform.release() says "10" on Windows 11
+    too, because Microsoft kept the 10.0 version number; the build number (>= 22000 is
+    Windows 11) is the reliable signal. A malformed string falls back to "Windows".
+    """
+    parts = version.split(".")
+    try:
+        build = int(parts[2])
+    except (IndexError, ValueError):
+        return "Windows"
+    return f"{'Windows 11' if build >= 22000 else 'Windows 10'} (build {build})"
+
+
 def os_description() -> str:
     """OS string; flags WSL (platform.release contains 'microsoft') because it matters here."""
+    if platform.system() == "Windows":
+        return windows_name(platform.version())
     text = f"{platform.system()} {platform.release()}"
     if "microsoft" in platform.release().lower():
         text += " (WSL2)"

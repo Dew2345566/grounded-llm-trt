@@ -41,7 +41,7 @@ retrieval supplies facts.
 | 1 Data | ✅ done | 334 `.rst` → 4,707 sections → 5,893 chunks (exact tokenizer, 260 stubs dropped) → 2,163 Q&A pairs across 255 docs → train 1,881 / val 282, split by document, zero leakage |
 | 2 QLoRA | ✅ trained | Kaggle T4, fp16 + GradScaler (`src/training/train_qlora_t4.py`), 351 steps, best val loss **1.4835** (ppl 4.41) at **step 100**; overfits after ~1 epoch. Base vs tuned: 1/6 → 2/6 fully correct (`benchmarks/ablation_base_vs_tuned.json`) |
 | 3 RAG | ✅ done (dense) | `embed.py`, `retriever.py`, `retrieval_eval.py` done: hit@1 0.458, hit@5 **0.728**, hit@10 0.812, MRR 0.573 (a lower bound — see learnings). `pipeline.py` 2×2 compare run on the 5070 Ti: both RAG configs copy `python3-colcon-common-extensions`; peak 7.06 GB (`benchmarks/ablation_rag.json`) |
-| 4 TRT-LLM | 🟡 FP8 TRT-LLM runs (1.4.0rc4, D:/llm/quant/llama3-8b-ros2-fp8, 8.47 GB); keeps python3-colcon-common-extensions on Ubuntu + RHEL RAG; benchmark next. Merge verified earlier: top-1 0.993, KL 3.2e-4 (D:/llm/merged/llama3-8b-ros2-bf16) | `merge_adapter.py`, `verify_merge.py`, `src/trtllm/quantize.py`, `src/trtllm/generate.py`, `scripts/trtllm.sh` |
+| 4 TRT-LLM | 🟡 FP8 TRT-LLM runs (1.4.0rc4, D:/llm/quant/llama3-8b-ros2-fp8, 8.47 GB); keeps python3-colcon-common-extensions on Ubuntu + RHEL RAG; **benchmark done** (`benchmarks/benchmark.md`, HF NF4 vs TRT-LLM FP8, 5070 Ti): decode 7-9x at b=1, ~6x at b=8, TTFT 4-5x on RAG prompts; between-run spread ~±10%. Merge verified earlier: top-1 0.993, KL 3.2e-4 (D:/llm/merged/llama3-8b-ros2-bf16) | `merge_adapter.py`, `verify_merge.py`, `src/trtllm/quantize.py`, `src/trtllm/generate.py`, `scripts/trtllm.sh` |
 | 5 Eval + app | ⬜ not started | |
 
 The trained adapter is **not in git**: it lives at `adapter/qlora-ros2/best/` on the
@@ -167,7 +167,8 @@ changes):
   eval questions. Fallback if quantising on 16 GB is impossible: benchmark
   `nvidia/Llama-3.1-8B-Instruct-FP8` for speed only, and say so in LIMITATIONS. If WSL2
   itself fails: stop and tell Dew.
-- **Session 3:** `src/eval/benchmark.py` (HF NF4 vs TRT-LLM: tokens/s, TTFT, peak memory,
+- **Session 3 (benchmark half done 2026-12-05, `answer_eval.py` still to do):**
+  `src/eval/benchmark.py` (HF NF4 vs TRT-LLM: tokens/s, TTFT, peak memory,
   batch 1/4/8, same prompts, hardware stated); `src/eval/answer_eval.py` over all 282 val
   questions × 4 configs, run overnight. Metrics with no new dependencies: token F1 vs
   reference, code-span recall, grounded-span rate, answer length.

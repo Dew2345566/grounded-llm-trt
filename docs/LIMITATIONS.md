@@ -53,3 +53,19 @@ Honest accounting of what this system does not do well. Maintained throughout de
   mode: driver 591.86 supports CUDA 13.1, the container is built for 13.4.
 - **The TRT-LLM numbers from Session 15 are spike timing, not a benchmark** (one run, batch 1,
   12 answers, no warm-up control). The benchmark is `src/eval/benchmark.py`, session 3.
+- **The benchmark compares a runtime and a weight format together.** HF runs NF4
+  (bitsandbytes), TRT-LLM runs FP8 (ModelOpt). bf16 weights (16 GB) do not fit the 16 GB
+  card, so NF4-vs-FP8 inside one runtime was impossible and the compiler's own share of the
+  7-9x decode speedup is not isolated.
+- **Between-run variance is about +-10%.** TRT b=1 decode read 73.9 to 88.2 tok/s across
+  runs (a reversed-order rerun gave 78.0 and 78.0). GPU boost clocks are not locked (locking
+  needs admin rights) and SM clocks swung 1,545-2,820 MHz. Treat cell differences under 15%
+  as noise; the speedups (5-9x on decode) are far larger. HF reruns agreed within about 3%.
+- **TRT-LLM peak memory is a KV-cache reservation, not the need.** With
+  `free_gpu_memory_fraction` 0.5 it sits at 13.1-14.3 GB regardless of b, while HF grows its
+  cache on demand (7.8-10.4 GB), so the memory columns are not like-for-like.
+- **The desktop and Docker Desktop share the GPU.** Idle memory before load was 1.7-2.1 GB
+  (616 MiB without Docker Desktop), and it is included in every peak, on both sides.
+- **The benchmark is small.** Six prompts per scenario, 3 timed repetitions, one GPU, one
+  machine, one model, closed batches (not a request stream): the medians are stable within a
+  run but are not a population statistic.

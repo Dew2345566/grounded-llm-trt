@@ -228,3 +228,60 @@ model runs, our merged model quantised to FP8 answers the 6 eval questions. Fini
 - (b) C: free space dipped from 58 to 40 GB during the pull and recovered to 44 GB (transient).
 **Next:** Session 3: `src/eval/benchmark.py` (HF NF4 vs TRT-LLM FP8: tokens/s, TTFT, peak
 memory via nvidia-smi, batch 1/4/8), plus `answer_eval.py` over the 282 val questions overnight.
+
+## 2026-12-05 — Session 16 — Sprint session 3: HF NF4 vs TensorRT-LLM FP8 benchmark (Windows PC)
+**Goal:** Sprint session 3, first half: `src/eval/benchmark.py`, HF NF4 vs TRT-LLM FP8 on
+identical token-id prompts: TTFT, decode tok/s, e2e, GPU memory, batch 1/4/8, hardware stated.
+`answer_eval.py` is the second half and is still to do.
+**Done:**
+- `src/eval/benchmark.py` reviewed and smoke-tested on both backends (HF 33/33, TRT 34/34
+  checks); committed as 3bc8a01 (benchmark) and 97c090a (Windows 11 naming, variance caveat).
+- Full runs: HF 39/39 checks, TRT 40/40 checks. The report merges the two JSONs only because
+  the prompt sha256 matches (`9f32b06af343dd09`); the script refuses mismatched files.
+- Output: `benchmarks/benchmark.md` (report), `benchmarks/bench_hf_nf4.json`,
+  `benchmarks/bench_trtllm_fp8.json`.
+- Method: greedy, exactly 128 new tokens forced on both sides, 1 warm-up + 3 timed pairs of
+  (1 token, 128 tokens), medians. Scenarios: `rag` (6 prompts, 766/1133/1212 tokens) and
+  `short` (6 prompts, 35/36/39 tokens). Batches cycle the 6 prompts to length b.
+**Numbers (RTX 5070 Ti 16 GB, driver 591.86, Windows 11 build 26200, TRT-LLM in the NGC
+container under WSL2; from `benchmarks/benchmark.md`):**
+
+| scenario | b | TTFT HF / TRT (ms) | TTFT x | decode HF / TRT (tok/s) | decode x | e2e HF / TRT (s) | e2e x | peak HF / TRT (MiB) |
+|---|---|---|---|---|---|---|---|---|
+| rag | 1 | 340.8 / 66.8 | 5.11x | 10.3 / 88.2 | 8.59x | 12.70 / 1.51 | 8.43x | 7970 / 13142 |
+| rag | 8 | 2262.6 / 536.8 | 4.22x | 93.0 / 520.5 | 5.60x | 13.19 / 2.49 | 5.30x | 10439 / 14300 |
+| short | 1 | 131.2 / 40.6 | 3.23x | 10.1 / 73.9 | 7.35x | 12.77 / 1.76 | 7.25x | 7780 / 14294 |
+| short | 8 | 127.8 / 84.7 | 1.51x | 88.8 / 557.0 | 6.28x | 11.58 / 1.91 | 6.06x | 7955 / 14281 |
+
+- b=4 sits in between (rag decode 6.12x, short 6.48x; the full table is in the report).
+- Load: HF 60.4 s (the first run took 33.8 s because of the disk cache) vs TRT 213.8 s.
+- Idle GPU memory before load was 1,656 MiB (HF) and 2,128 MiB (TRT) with Docker Desktop
+  running (616 MiB without it). After load: HF 7,483 MiB, TRT 13,026 MiB.
+- **Physics check.** TRT b=1 decode of about 78 tok/s is 12.8 ms/step. The weight-read floor
+  is 8.5 GB / 896 GB/s = 9.5 ms (about 105 tok/s ceiling), so TRT reaches about 74% of
+  the bandwidth limit (9.5 / 12.8): plausible, not magic. HF takes about 100 ms/step against about 6 ms to
+  read 5.4 GB of NF4 weights, so HF decode is not bandwidth-bound: the time goes to the
+  bitsandbytes dequantise step and the Python `generate()` overhead per step. This also
+  explains why the HF per-sequence rate is flat at 10-12 tok/s from b=1 to b=8 and the total
+  throughput scales about linearly with b (rag 10.1 -> 77.6 tok/s, short 10.0 -> 88.5).
+- TTFT speedup shrinks on `short` at b=4/8 (1.5x): with 36-token prompts prefill is tiny and
+  both sides are dominated by the first decode step.
+**Bugs / lessons:**
+- (a) HF `peak_mib` was cumulative across cells: the torch caching allocator keeps freed
+  blocks reserved and nvidia-smi sees them, so short b=1 (36-token prompt) read 8,990 MiB,
+  above rag b=1 at 8,007. Fixed with `gc.collect()` + `torch.cuda.empty_cache()` + a short
+  sleep before each cell and a recorded `cell_start_mib`. In the smoke run short b=1 is now
+  7,593 MiB against 8,948 for rag b=4.
+- (b) `platform.release()` returns "10" on Windows 11; the report said "Windows 10". Fixed by
+  reading the build number (>= 22000 is Windows 11), with a unit test.
+- (c) Docker Desktop was not running at first (exit 127 from `scripts/trtllm.sh`); start it
+  before running the container.
+- (d) The N=8 smoke decode rates were about 50% too high for HF (15-18 vs 10 tok/s at N=128):
+  too few decode steps to measure, so smoke runs check plumbing, not speed.
+**Finding (variance):** TRT b=1 decode read rag 88.2 and short 73.9 tok/s in the main run, but
+a reversed-order rerun (short first, b=1 only) gave 78.0 and 78.0, so the gap was run
+variance, not a scenario effect. SM clocks swung between 1,545 and 2,820 MHz while the
+temperature stayed at 49-66 C (not thermal). Between-run spread is about +-10%; HF reruns
+agree within about 3% on decode.
+**Next:** `src/eval/answer_eval.py` over the 282 val questions x 4 configs (token F1, code-span
+recall, grounded-span rate, answer length), run overnight; then the Gradio app (session 4).

@@ -166,3 +166,33 @@ cannot be reproduced from the quickstart as written.
 Fix: pin a commit SHA in the clone step.
 Also confirmed on a second machine: chars/4 estimate gives 5,167 chunks vs
 5,950 with the real tokenizer (+15%).
+
+### 2026-12-05 — Benchmark method: forced length + T_1/T_N subtraction
+**Choice:** For each (scenario, b) cell, time a run that produces exactly 1 new token (T_1) and
+a run that produces exactly 128 (T_N), take medians over 3 reps after 1 warm-up, and derive
+TTFT = T_1 and decode tok/s = b*(N-1)/(T_N - T_1). Output length is forced on both backends
+(HF `min_new_tokens == max_new_tokens`, TRT `ignore_eos`) and every run's token counts are
+checked. Both runtimes receive the same token ids, fingerprinted by a SHA-256 stored in each
+JSON; `--report` refuses to merge files whose hashes differ.
+**Alternatives considered:** Streaming with per-token timestamps; `trtllm-bench`; per-token
+callbacks or a logits processor that records timestamps.
+**Reasoning:** HF `generate()` exposes no per-token times, and streaming or callbacks add work
+to the very loop being timed (per-step Python overhead already dominates the HF loop).
+If one backend stops early at an EOS the other does not hit, it looks faster while doing less
+work, so forcing the length is what makes the rates comparable. The subtraction removes
+prefill and the first token without any timestamps. `trtllm-bench` has no HF counterpart, so
+it would not be the same measurement on both sides. Measured: all 39 HF and 40 TRT checks pass,
+including exact token counts per request and the identical prompt hash (`9f32b06af343dd09`).
+**Revisit if:** vLLM is added as a third backend, or p99 latency under concurrent load matters
+(this method measures one closed batch, not a request stream).
+
+### 2026-12-05 — Batches cycle the 6 prompts; KV block reuse off
+**Choice:** A batch of size b is the scenario's six prompts cycled to length b (b=8 repeats
+prompts 1 and 2). TRT-LLM runs with KV block reuse disabled.
+**Alternatives considered:** Different prompts per batch slot (only 6 exist per scenario);
+block reuse on (the TRT-LLM default).
+**Reasoning:** With reuse on, a duplicated prompt in the batch would get a free prefix-cache
+hit that HF does not get, which would flatter TTFT on TRT-LLM. Cycling keeps the b=1, b=4 and
+b=8 batches nested and identical on both backends.
+**Revisit if:** The benchmark should model a production server, where prefix caching (shared
+system prompt or repeated context) is a real advantage worth measuring separately.

@@ -1,0 +1,457 @@
+{
+  "backend": "hf_nf4",
+  "label": "HF Transformers NF4 (merged bf16 -> NF4)",
+  "method": {
+    "new_tokens": 128,
+    "reps": 3,
+    "warmup_runs": 1,
+    "batch_sizes": [
+      1,
+      4,
+      8
+    ],
+    "scenarios": [
+      "rag",
+      "short"
+    ],
+    "decoding": "greedy, forced length",
+    "statistic": "median"
+  },
+  "checks": [
+    {
+      "name": "eot id",
+      "ok": true,
+      "detail": "<|eot_id|> -> 128009"
+    },
+    {
+      "name": "context_chars q1",
+      "ok": true,
+      "detail": "rebuilt=3397 stored=3397"
+    },
+    {
+      "name": "prompt_tokens q1 tuned",
+      "ok": true,
+      "detail": "trt=35 hf=35"
+    },
+    {
+      "name": "prompt_tokens q1 tuned_rag",
+      "ok": true,
+      "detail": "trt=954 hf=954"
+    },
+    {
+      "name": "context_chars q2",
+      "ok": true,
+      "detail": "rebuilt=2812 stored=2812"
+    },
+    {
+      "name": "prompt_tokens q2 tuned",
+      "ok": true,
+      "detail": "trt=36 hf=36"
+    },
+    {
+      "name": "prompt_tokens q2 tuned_rag",
+      "ok": true,
+      "detail": "trt=766 hf=766"
+    },
+    {
+      "name": "context_chars q3",
+      "ok": true,
+      "detail": "rebuilt=4605 stored=4605"
+    },
+    {
+      "name": "prompt_tokens q3 tuned",
+      "ok": true,
+      "detail": "trt=37 hf=37"
+    },
+    {
+      "name": "prompt_tokens q3 tuned_rag",
+      "ok": true,
+      "detail": "trt=1204 hf=1204"
+    },
+    {
+      "name": "context_chars q4",
+      "ok": true,
+      "detail": "rebuilt=4052 stored=4052"
+    },
+    {
+      "name": "prompt_tokens q4 tuned",
+      "ok": true,
+      "detail": "trt=36 hf=36"
+    },
+    {
+      "name": "prompt_tokens q4 tuned_rag",
+      "ok": true,
+      "detail": "trt=1124 hf=1124"
+    },
+    {
+      "name": "context_chars q5",
+      "ok": true,
+      "detail": "rebuilt=4612 stored=4612"
+    },
+    {
+      "name": "prompt_tokens q5 tuned",
+      "ok": true,
+      "detail": "trt=39 hf=39"
+    },
+    {
+      "name": "prompt_tokens q5 tuned_rag",
+      "ok": true,
+      "detail": "trt=1212 hf=1212"
+    },
+    {
+      "name": "context_chars q6",
+      "ok": true,
+      "detail": "rebuilt=4171 stored=4171"
+    },
+    {
+      "name": "prompt_tokens q6 tuned",
+      "ok": true,
+      "detail": "trt=35 hf=35"
+    },
+    {
+      "name": "prompt_tokens q6 tuned_rag",
+      "ok": true,
+      "detail": "trt=1142 hf=1142"
+    },
+    {
+      "name": "single_bos all prompts",
+      "ok": true,
+      "detail": "prompts with a missing or doubled bos=0"
+    },
+    {
+      "name": "fits max_seq_len",
+      "ok": true,
+      "detail": "longest prompt 1212 + max_new_tokens 128 = 1340 vs max_seq_len 2048"
+    },
+    {
+      "name": "rag b=1 warmup len",
+      "ok": true,
+      "detail": "counts=[128] want 128 x 1"
+    },
+    {
+      "name": "rag b=1 exact lengths",
+      "ok": true,
+      "detail": "3 reps, every request 1 and 128 tokens"
+    },
+    {
+      "name": "rag b=1 no early stop token",
+      "ok": true,
+      "detail": "no stop id before the last position of any request"
+    },
+    {
+      "name": "rag b=4 warmup len",
+      "ok": true,
+      "detail": "counts=[128, 128, 128, 128] want 128 x 4"
+    },
+    {
+      "name": "rag b=4 exact lengths",
+      "ok": true,
+      "detail": "3 reps, every request 1 and 128 tokens"
+    },
+    {
+      "name": "rag b=4 no early stop token",
+      "ok": true,
+      "detail": "no stop id before the last position of any request"
+    },
+    {
+      "name": "rag b=8 warmup len",
+      "ok": true,
+      "detail": "counts=[128, 128, 128, 128, 128, 128, 128, 128] want 128 x 8"
+    },
+    {
+      "name": "rag b=8 exact lengths",
+      "ok": true,
+      "detail": "3 reps, every request 1 and 128 tokens"
+    },
+    {
+      "name": "rag b=8 no early stop token",
+      "ok": true,
+      "detail": "no stop id before the last position of any request"
+    },
+    {
+      "name": "short b=1 warmup len",
+      "ok": true,
+      "detail": "counts=[128] want 128 x 1"
+    },
+    {
+      "name": "short b=1 exact lengths",
+      "ok": true,
+      "detail": "3 reps, every request 1 and 128 tokens"
+    },
+    {
+      "name": "short b=1 no early stop token",
+      "ok": true,
+      "detail": "no stop id before the last position of any request"
+    },
+    {
+      "name": "short b=4 warmup len",
+      "ok": true,
+      "detail": "counts=[128, 128, 128, 128] want 128 x 4"
+    },
+    {
+      "name": "short b=4 exact lengths",
+      "ok": true,
+      "detail": "3 reps, every request 1 and 128 tokens"
+    },
+    {
+      "name": "short b=4 no early stop token",
+      "ok": true,
+      "detail": "no stop id before the last position of any request"
+    },
+    {
+      "name": "short b=8 warmup len",
+      "ok": true,
+      "detail": "counts=[128, 128, 128, 128, 128, 128, 128, 128] want 128 x 8"
+    },
+    {
+      "name": "short b=8 exact lengths",
+      "ok": true,
+      "detail": "3 reps, every request 1 and 128 tokens"
+    },
+    {
+      "name": "short b=8 no early stop token",
+      "ok": true,
+      "detail": "no stop id before the last position of any request"
+    }
+  ],
+  "results": [
+    {
+      "t1_s": [
+        0.34099459999993087,
+        0.340815799999973,
+        0.3345090000000255
+      ],
+      "tn_s": [
+        12.699614599999904,
+        12.739149600000019,
+        12.63742389999993
+      ],
+      "t1_median_s": 0.340815799999973,
+      "tn_median_s": 12.699614599999904,
+      "ttft_ms": 340.815799999973,
+      "e2e_s": 12.699614599999904,
+      "total_tok_s": 10.079046020813967,
+      "decode_tok_s": 10.276079581455821,
+      "per_seq_decode_tok_s": 10.276079581455821,
+      "scenario": "rag",
+      "b": 1,
+      "padded_prompt_tokens": 954,
+      "prompt_tokens": [
+        954
+      ],
+      "peak_mib": 7970,
+      "cell_start_mib": 7481,
+      "torch_peak_allocated_mib": 5927,
+      "torch_peak_reserved_mib": 5986
+    },
+    {
+      "t1_s": [
+        1.1446124999999938,
+        1.154928400000017,
+        1.1555782000000363
+      ],
+      "tn_s": [
+        12.468188600000076,
+        12.502036999999973,
+        12.685683800000106
+      ],
+      "t1_median_s": 1.154928400000017,
+      "tn_median_s": 12.502036999999973,
+      "ttft_ms": 1154.928400000017,
+      "e2e_s": 12.502036999999973,
+      "total_tok_s": 40.95332624595505,
+      "decode_tok_s": 44.76911413362184,
+      "per_seq_decode_tok_s": 11.19227853340546,
+      "scenario": "rag",
+      "b": 4,
+      "padded_prompt_tokens": 1204,
+      "prompt_tokens": [
+        954,
+        766,
+        1204,
+        1124
+      ],
+      "peak_mib": 8987,
+      "cell_start_mib": 7493,
+      "torch_peak_allocated_mib": 6612,
+      "torch_peak_reserved_mib": 6916
+    },
+    {
+      "t1_s": [
+        2.251916700000038,
+        2.3179413000000295,
+        2.262627099999918
+      ],
+      "tn_s": [
+        13.03853869999989,
+        13.191681100000096,
+        13.295204300000023
+      ],
+      "t1_median_s": 2.262627099999918,
+      "tn_median_s": 13.191681100000096,
+      "ttft_ms": 2262.627099999918,
+      "e2e_s": 13.191681100000096,
+      "total_tok_s": 77.62467817691504,
+      "decode_tok_s": 92.96321529749815,
+      "per_seq_decode_tok_s": 11.620401912187269,
+      "scenario": "rag",
+      "b": 8,
+      "padded_prompt_tokens": 1212,
+      "prompt_tokens": [
+        954,
+        766,
+        1204,
+        1124,
+        1212,
+        1142,
+        954,
+        766
+      ],
+      "peak_mib": 10439,
+      "cell_start_mib": 7499,
+      "torch_peak_allocated_mib": 7787,
+      "torch_peak_reserved_mib": 8408
+    },
+    {
+      "t1_s": [
+        0.13123250000012376,
+        0.1409416000001329,
+        0.13098370000011528
+      ],
+      "tn_s": [
+        12.765148499999896,
+        12.861911899999996,
+        12.671751800000038
+      ],
+      "t1_median_s": 0.13123250000012376,
+      "tn_median_s": 12.765148499999896,
+      "ttft_ms": 131.23250000012376,
+      "e2e_s": 12.765148499999896,
+      "total_tok_s": 10.027302071730778,
+      "decode_tok_s": 10.052306822366264,
+      "per_seq_decode_tok_s": 10.052306822366264,
+      "scenario": "short",
+      "b": 1,
+      "padded_prompt_tokens": 35,
+      "prompt_tokens": [
+        35
+      ],
+      "peak_mib": 7780,
+      "cell_start_mib": 7507,
+      "torch_peak_allocated_mib": 5481,
+      "torch_peak_reserved_mib": 5602
+    },
+    {
+      "t1_s": [
+        0.11826199999995879,
+        0.11397370000008777,
+        0.13112839999985226
+      ],
+      "tn_s": [
+        11.527500699999791,
+        11.537641900000153,
+        11.507069000000001
+      ],
+      "t1_median_s": 0.11826199999995879,
+      "tn_median_s": 11.527500699999791,
+      "ttft_ms": 118.26199999995879,
+      "e2e_s": 11.527500699999791,
+      "total_tok_s": 44.415525387910776,
+      "decode_tok_s": 44.525319642931784,
+      "per_seq_decode_tok_s": 11.131329910732946,
+      "scenario": "short",
+      "b": 4,
+      "padded_prompt_tokens": 37,
+      "prompt_tokens": [
+        35,
+        36,
+        37,
+        36
+      ],
+      "peak_mib": 7870,
+      "cell_start_mib": 7682,
+      "torch_peak_allocated_mib": 5601,
+      "torch_peak_reserved_mib": 5754
+    },
+    {
+      "t1_s": [
+        0.12274219999994784,
+        0.14453580000008515,
+        0.12783219999982975
+      ],
+      "tn_s": [
+        11.501527400000214,
+        11.674374500000113,
+        11.575298499999917
+      ],
+      "t1_median_s": 0.12783219999982975,
+      "tn_median_s": 11.575298499999917,
+      "ttft_ms": 127.83219999982975,
+      "e2e_s": 11.575298499999917,
+      "total_tok_s": 88.46424133252437,
+      "decode_tok_s": 88.7532641174923,
+      "per_seq_decode_tok_s": 11.094158014686537,
+      "scenario": "short",
+      "b": 8,
+      "padded_prompt_tokens": 39,
+      "prompt_tokens": [
+        35,
+        36,
+        37,
+        36,
+        39,
+        35,
+        35,
+        36
+      ],
+      "peak_mib": 7955,
+      "cell_start_mib": 7681,
+      "torch_peak_allocated_mib": 5648,
+      "torch_peak_reserved_mib": 5786
+    }
+  ],
+  "prompts": {
+    "rag": {
+      "n": 6,
+      "tokens": {
+        "min": 766,
+        "median": 1133.0,
+        "max": 1212
+      },
+      "sha256": "f46d3333664728b4245284816bf1ccfae2bab450b83ef2b709e6f52915b9891c"
+    },
+    "short": {
+      "n": 6,
+      "tokens": {
+        "min": 35,
+        "median": 36.0,
+        "max": 39
+      },
+      "sha256": "ec622a147936e4ce6dde79bbfa3ebda3b5056f29fdd4c4159fd77d1e7d30d7e7"
+    }
+  },
+  "prompt_sha256": "9f32b06af343dd09a6d0ff6904f186b7c99d8d27dd89d3af3355b4c14cf38885",
+  "memory": {
+    "idle_before_load_mib": 1656,
+    "after_load_mib": 7483,
+    "load_s": 60.357933799999955,
+    "poller": "nvidia-smi -lms stream"
+  },
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "driver": "591.86",
+    "gpu_memory_total_mib": "16303",
+    "os": "Windows 11 (build 26200)",
+    "python": "3.10.11",
+    "model": "D:/llm/merged/llama3-8b-ros2-bf16",
+    "quantization": "bitsandbytes nf4, double_quant, bf16 compute",
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "transformers": "5.14.1",
+    "bitsandbytes": "0.50.2",
+    "peft": null,
+    "adapter": null,
+    "attn_implementation": "sdpa",
+    "compute_dtype": "bfloat16"
+  }
+}
